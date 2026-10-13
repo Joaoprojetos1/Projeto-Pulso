@@ -25,8 +25,8 @@ export const MAX_EXAMPLE_QUESTION = 500;
 export const MAX_EXAMPLE_ANSWER = 1500;
 
 /** Quanto entra no prompt, no máximo (o resto fica de fora, mais antigo primeiro). */
-const PROMPT_GUIDANCE_CHARS = 5000;
-const PROMPT_EXAMPLES = 3;
+export const PROMPT_GUIDANCE_CHARS = 5000;
+export const PROMPT_EXAMPLES = 3;
 
 /** Rótulo de cada estágio, em linguagem de tela. */
 export const STAGE_LABELS: Record<DiagnosisStage, string> = {

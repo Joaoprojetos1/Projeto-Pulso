@@ -1,6 +1,6 @@
 # IVO: próximos passos
 
-Atualizado em 08/10/2026. Leia isto ao começar uma sessão nova, junto com o
+Atualizado em 13/10/2026. Leia isto ao começar uma sessão nova, junto com o
 [`CLAUDE.md`](CLAUDE.md). O mapa completo, tarefa por tarefa, está na
 [página de andamento](https://joaoprojetos1.github.io/Projeto-Pulso/)
 (fonte: `docs/andamento.html`). As versões anteriores deste arquivo (julho e
@@ -45,6 +45,16 @@ do diagnóstico de gestão e as médias de mercado.
 Para ele usar: precisa de conta no app com papel admin (ver item 3) e do
 servidor sempre ligado. A bancada ainda não foi usada com a IA de verdade por
 ninguém; o primeiro uso dele é também o primeiro teste em produção.
+
+**Desde 13/10 existe a oficina no Claude** (pasta [`projeto-claude/`](projeto-claude/LEIA-PRIMEIRO.md)).
+É um pacote de três arquivos para montar um projeto em claude.ai, onde ele já
+trabalha: conversa, vê como o Ivo responderia a seis empresas de teste e sai
+com fichas no formato dos campos da bancada. A oficina é rascunho; o que muda o
+Ivo continua sendo publicar na bancada. O que ele pedir e for régua ou conta
+sai como "pedido para o João" e vira código. Falta: ele criar o projeto na
+conta dele (cinco minutos, passo a passo no `LEIA-PRIMEIRO.md`). O pacote é
+gerado do código com `pnpm pacote-claude`; regerar e trocar os arquivos no
+projeto sempre que mudar aviso, régua ou campo da bancada.
 
 1. **Limiares do diagnóstico e prescrição por estágio.** As réguas de Saudável
    a UTI são premissas (`PREMISSA_V1` em `packages/core/src/diagnosis.ts`). A

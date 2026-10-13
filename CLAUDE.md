@@ -155,6 +155,15 @@ Ainda fora da bancada (próximas fatias): os limiares do diagnóstico e das regr
 (hoje constantes no core), as perguntas do diagnóstico de gestão e as médias de
 mercado.
 
+**Oficina no Claude** (`projeto-claude/`): pacote que o especialista sobe num
+projeto do claude.ai para RASCUNHAR antes da bancada. Não está ligado ao
+produto; a saída são fichas no formato dos campos da bancada. É gerado por
+`pnpm pacote-claude` (`apps/api/scripts/pacote-claude.ts`), que roda o motor
+sobre as fixtures e copia os textos de fábrica das mesmas funções da produção.
+Ao mudar aviso, régua, afirmação permitida, limite ou campo da bancada: rodar o
+gerador e commitar a pasta. Ele para sozinho se o texto escrito à mão (estágios
+e avisos) deixar de bater com o código.
+
 ## Como o dado entra: direção do produto
 
 Documentação de direção (não é implementação agora): orienta decisões futuras de

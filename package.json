@@ -12,6 +12,7 @@
     "app": "pnpm --filter @pulso/mobile start",
     "api": "pnpm --filter @pulso/api dev",
     "db": "pnpm --filter @pulso/api db",
-    "seed": "pnpm --filter @pulso/api seed"
+    "seed": "pnpm --filter @pulso/api seed",
+    "pacote-claude": "pnpm --filter @pulso/api pacote-claude"
   }
 }
