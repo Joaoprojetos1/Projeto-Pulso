@@ -156,8 +156,12 @@ Ainda fora da bancada (próximas fatias): os limiares do diagnóstico e das regr
 mercado.
 
 **Oficina no Claude** (`projeto-claude/`): pacote que o especialista sobe num
-projeto do claude.ai para RASCUNHAR antes da bancada. Não está ligado ao
-produto; a saída são fichas no formato dos campos da bancada. É gerado por
+projeto do claude.ai para decidir o que mudar no Ivo. Não está ligado ao
+produto; a saída é um ARQUIVO DE MUDANÇAS (`mudancas-ivo-AAAA-MM-DD.md`) com
+orientações (O1…), exemplos (E1…) e mudanças no sistema (S1…). Por decisão do
+João, por enquanto o especialista NÃO opera a bancada: ele manda o arquivo e
+nós aplicamos (texto pela bancada, testado antes de publicar; o resto em
+código, com as regras de sempre). É gerado por
 `pnpm pacote-claude` (`apps/api/scripts/pacote-claude.ts`), que roda o motor
 sobre as fixtures e copia os textos de fábrica das mesmas funções da produção.
 Ao mudar aviso, régua, afirmação permitida, limite ou campo da bancada: rodar o

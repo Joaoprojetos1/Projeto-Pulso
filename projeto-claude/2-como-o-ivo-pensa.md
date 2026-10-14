@@ -1,6 +1,6 @@
 # Como o Ivo pensa
 
-Gerado em 2026-10-13 a partir do código do Ivo. Este arquivo descreve o Ivo como ele está em produção nessa data. Se algo aqui contradisser o que o especialista vê no aplicativo, vale o aplicativo, e o pacote precisa ser gerado de novo.
+Gerado em 2026-10-14 a partir do código do Ivo. Este arquivo descreve o Ivo como ele está em produção nessa data. Se algo aqui contradisser o que o especialista vê no aplicativo, vale o aplicativo, e o pacote precisa ser gerado de novo.
 
 ## 1. O que é o Ivo
 
@@ -28,7 +28,7 @@ O número principal do Ivo é o caixa projetado para 30, 60 e 90 dias. A conta �
 - tira o custo fixo mensal, diluído por dia;
 - soma ou tira as contas previstas que o dono cadastrou.
 
-**A projeção não supõe venda nova.** Só entra o que já foi vendido e está a receber, ou o que o dono cadastrou como previsto. Ela responde quanto tempo o dinheiro de hoje aguenta se nada novo entrar. Por isso uma empresa que fatura bem e tem margem pode aparecer com o caixa zerando em dois ou três meses, e cair em Pressão ou Crítico. Quem ensaia precisa saber disso para não estranhar o estágio, e o especialista precisa saber para decidir se é a leitura que ele quer. Mudar isso é pedido para o João.
+**A projeção não supõe venda nova.** Só entra o que já foi vendido e está a receber, ou o que o dono cadastrou como previsto. Ela responde quanto tempo o dinheiro de hoje aguenta se nada novo entrar. Por isso uma empresa que fatura bem e tem margem pode aparecer com o caixa zerando em dois ou três meses, e cair em Pressão ou Crítico. Quem ensaia precisa saber disso para não estranhar o estágio, e o especialista precisa saber para decidir se é a leitura que ele quer. Mudar isso é mudança no sistema.
 
 Os três valores (30, 60 e 90 dias) são o saldo projetado naquele dia. A data em que o caixa zera é o primeiro dia em que a curva fica negativa. Ela pode cair antes de um ponto em que o saldo aparece positivo, porque um recebimento entrou depois. Na dúvida, o que vale para o dono é a data.
 
@@ -42,7 +42,7 @@ Do melhor ao pior: Saudável, Atenção, Pressão, Crítico, UTI. Vale sempre o 
 - **Atenção.** Pelo menos um destes sinais, sem chegar a Pressão: reserva entre 1 e 2 meses de custo fixo; ciclo de caixa 20% ou mais pior que a média da própria empresa; margem de contribuição abaixo de 30% ou caindo há dois meses; receita menor que 1,2 vez o ponto de equilíbrio; um cliente com mais de 30% do faturamento (acima de 50% é marcado como risco estrutural); mais de 5% da carteira vencida há mais de 90 dias.
 - **Saudável.** Nenhum sinal disparou.
 
-Quando falta dado para medir um sinal (por exemplo, não há histórico para a média do ciclo), o sinal fica de fora e o motivo é registrado. Essas réguas são premissas da primeira versão, aguardando calibração do especialista. Elas vivem no código: mudar uma régua é pedido para o João, não orientação.
+Quando falta dado para medir um sinal (por exemplo, não há histórico para a média do ciclo), o sinal fica de fora e o motivo é registrado. Essas réguas são premissas da primeira versão, aguardando calibração do especialista. Elas vivem no código: mudar uma régua é mudança no sistema, não orientação.
 
 O estágio é o do pior sinal, mas todos os que dispararam ficam registrados. Uma empresa em Pressão porque o caixa zera em 75 dias pode ter também o sinal de reserva baixa; hoje os dois não se somam para piorar o estágio.
 
@@ -96,9 +96,9 @@ Reprovou duas vezes, o dono recebe um texto seguro no lugar. Na conversa é este
 
 Consequência prática para quem escreve orientação: se ela empurra o Ivo a citar um número que não está no retrato, ou a adjetivar sem dado, a resposta é trocada pelo texto seguro e o dono fica sem a orientação.
 
-## 8. A bancada do especialista
+## 8. Onde as mudanças entram: a bancada do especialista
 
-É a tela do aplicativo onde o especialista ensina o Ivo (seuivo.com.br/app/admin/especialista, só para administrador). Tem três abas.
+As orientações e os exemplos entram no Ivo por uma tela do aplicativo chamada bancada do especialista (seuivo.com.br/app/admin/especialista, só para administrador). Hoje quem opera a bancada é o João: o especialista consolida as mudanças no Claude, manda o arquivo, e o João cadastra, testa com o Ivo de verdade e publica. Esta seção explica o que cada campo faz, porque é isso que define como uma orientação se comporta. Ela tem três abas.
 
 ### Orientações
 
@@ -120,7 +120,7 @@ Regra de número: um número escrito numa orientação pode ser citado na conver
 
 Regra de tamanho: a resposta do Ivo na conversa cabe em um parágrafo ou em até três itens numerados. Uma orientação com mais de três passos não cabe na resposta.
 
-O que a oficina no Claude não enxerga: as orientações e os exemplos que já estão publicados. Eles vivem no banco do Ivo e só aparecem na bancada.
+O que a oficina no Claude não enxerga: as orientações e os exemplos que já estão publicados. Eles vivem no banco do Ivo e só aparecem na bancada, ou nos arquivos de mudanças anteriores, se o especialista anexar.
 
 ### Testar
 
@@ -132,7 +132,7 @@ Quando a resposta do teste não agrada, o botão "Eu diria assim" abre um campo 
 
 ## 9. O que ainda não se ensina por texto
 
-Estes pontos vivem no código. Quando o especialista quiser mudar um deles, o caminho é registrar o pedido para o João:
+Estes pontos vivem no código. Quando o especialista quiser mudar um deles, o caminho é registrar uma mudança no sistema no arquivo de mudanças, que o João leva ao código:
 
 - como o caixa é projetado (seção 3), inclusive passar a considerar venda futura;
 - as réguas dos estágios (seção 4), inclusive combinar dois sinais, e os limiares dos avisos (seção 5);

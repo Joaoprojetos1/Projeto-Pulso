@@ -1,6 +1,8 @@
 /**
  * Gera o PACOTE DA OFICINA: os arquivos que o especialista sobe num projeto do
- * Claude (claude.ai) para rascunhar o que vai ensinar ao Ivo na bancada.
+ * Claude (claude.ai) para decidir o que mudar no Ivo. A saída da oficina é um
+ * "arquivo de mudanças" (orientações, exemplos e mudanças no sistema) que o João
+ * aplica: o texto pela bancada, o resto em código.
  *
  * Por que é gerado e não escrito à mão: o projeto do Claude não enxerga o
  * produto. Se o pacote descrever regras, avisos ou limites que já mudaram, o
@@ -499,7 +501,7 @@ Cada empresa abaixo passou pelo motor de verdade: os indicadores, o estágio e o
 Como ler cada empresa:
 
 - **A história** é contexto para quem ensaia. Um número que aparece só nela (por exemplo, a fatia de convênio) não está no retrato, e o Ivo não poderia citá-lo.
-- **Os textos de momento e de aviso** mostrados são os de reserva, os que entram quando a IA não redige. Em produção a IA escreve esses textos a partir dos mesmos fatos, e é nesse ponto que uma orientação de estágio ou de aviso entra. Alguns textos de reserva ainda trazem travessão; as fichas novas não devem trazer.
+- **Os textos de momento e de aviso** mostrados são os de reserva, os que entram quando a IA não redige. Em produção a IA escreve esses textos a partir dos mesmos fatos, e é nesse ponto que uma orientação de estágio ou de aviso entra. Alguns textos de reserva ainda trazem travessão; as orientações e os exemplos novos não devem trazer.
 - **No retrato**, dinheiro vem em centavos e proporção em decimal. Alguns campos: \`avgLatenessDays\` é o atraso médio real dos clientes além do vencimento; \`openReceivablesCents\` e \`openPayablesCents\` são os totais a receber e a pagar em aberto; \`stalenessDays\` é há quantos dias o saldo foi informado; \`firedPremissas\` são os sinais do diagnóstico que dispararam (${Object.entries(NOME_DO_SINAL).map(([k, v]) => `${k} ${v}`).join(', ')}); \`insufficientReason\` diz por que um indicador não pôde ser calculado.
 
 Limites deste pacote: cinco das seis empresas são clínicas e nenhuma informou os números do mês do segmento (glosa, ocupação), então os avisos de segmento (clínica, varejo, restaurante) não aparecem em nenhum caso. Nenhuma tem conta a pagar em aberto nem cliente inadimplente. Dá para redigir orientação para essas situações, mas o ensaio aqui fica sem retrato; o teste de verdade é na bancada.
@@ -571,7 +573,7 @@ O número principal do Ivo é o caixa projetado para 30, 60 e 90 dias. A conta �
 - tira o custo fixo mensal, diluído por dia;
 - soma ou tira as contas previstas que o dono cadastrou.
 
-**A projeção não supõe venda nova.** Só entra o que já foi vendido e está a receber, ou o que o dono cadastrou como previsto. Ela responde quanto tempo o dinheiro de hoje aguenta se nada novo entrar. Por isso uma empresa que fatura bem e tem margem pode aparecer com o caixa zerando em dois ou três meses, e cair em Pressão ou Crítico. Quem ensaia precisa saber disso para não estranhar o estágio, e o especialista precisa saber para decidir se é a leitura que ele quer. Mudar isso é pedido para o João.
+**A projeção não supõe venda nova.** Só entra o que já foi vendido e está a receber, ou o que o dono cadastrou como previsto. Ela responde quanto tempo o dinheiro de hoje aguenta se nada novo entrar. Por isso uma empresa que fatura bem e tem margem pode aparecer com o caixa zerando em dois ou três meses, e cair em Pressão ou Crítico. Quem ensaia precisa saber disso para não estranhar o estágio, e o especialista precisa saber para decidir se é a leitura que ele quer. Mudar isso é mudança no sistema.
 
 Os três valores (30, 60 e 90 dias) são o saldo projetado naquele dia. A data em que o caixa zera é o primeiro dia em que a curva fica negativa. Ela pode cair antes de um ponto em que o saldo aparece positivo, porque um recebimento entrou depois. Na dúvida, o que vale para o dono é a data.
 
@@ -585,7 +587,7 @@ Do melhor ao pior: ${STAGE_ORDER.map((s) => STAGE_LABELS[s]).join(', ')}. Vale s
 - **Atenção.** Pelo menos um destes sinais, sem chegar a Pressão: reserva entre 1 e 2 meses de custo fixo; ciclo de caixa 20% ou mais pior que a média da própria empresa; margem de contribuição abaixo de 30% ou caindo há dois meses; receita menor que 1,2 vez o ponto de equilíbrio; um cliente com mais de 30% do faturamento (acima de 50% é marcado como risco estrutural); mais de 5% da carteira vencida há mais de 90 dias.
 - **Saudável.** Nenhum sinal disparou.
 
-Quando falta dado para medir um sinal (por exemplo, não há histórico para a média do ciclo), o sinal fica de fora e o motivo é registrado. Essas réguas são premissas da primeira versão, aguardando calibração do especialista. Elas vivem no código: mudar uma régua é pedido para o João, não orientação.
+Quando falta dado para medir um sinal (por exemplo, não há histórico para a média do ciclo), o sinal fica de fora e o motivo é registrado. Essas réguas são premissas da primeira versão, aguardando calibração do especialista. Elas vivem no código: mudar uma régua é mudança no sistema, não orientação.
 
 O estágio é o do pior sinal, mas todos os que dispararam ficam registrados. Uma empresa em Pressão porque o caixa zera em 75 dias pode ter também o sinal de reserva baixa; hoje os dois não se somam para piorar o estágio.
 
@@ -617,9 +619,9 @@ Reprovou duas vezes, o dono recebe um texto seguro no lugar. Na conversa é este
 
 Consequência prática para quem escreve orientação: se ela empurra o Ivo a citar um número que não está no retrato, ou a adjetivar sem dado, a resposta é trocada pelo texto seguro e o dono fica sem a orientação.
 
-## 8. A bancada do especialista
+## 8. Onde as mudanças entram: a bancada do especialista
 
-É a tela do aplicativo onde o especialista ensina o Ivo (${BANCADA_URL}, só para administrador). Tem três abas.
+As orientações e os exemplos entram no Ivo por uma tela do aplicativo chamada bancada do especialista (${BANCADA_URL}, só para administrador). Hoje quem opera a bancada é o João: o especialista consolida as mudanças no Claude, manda o arquivo, e o João cadastra, testa com o Ivo de verdade e publica. Esta seção explica o que cada campo faz, porque é isso que define como uma orientação se comporta. Ela tem três abas.
 
 ### Orientações
 
@@ -641,7 +643,7 @@ Regra de número: um número escrito numa orientação pode ser citado na conver
 
 Regra de tamanho: a resposta do Ivo na conversa cabe em um parágrafo ou em até três itens numerados. Uma orientação com mais de três passos não cabe na resposta.
 
-O que a oficina no Claude não enxerga: as orientações e os exemplos que já estão publicados. Eles vivem no banco do Ivo e só aparecem na bancada.
+O que a oficina no Claude não enxerga: as orientações e os exemplos que já estão publicados. Eles vivem no banco do Ivo e só aparecem na bancada, ou nos arquivos de mudanças anteriores, se o especialista anexar.
 
 ### Testar
 
@@ -653,7 +655,7 @@ Quando a resposta do teste não agrada, o botão "Eu diria assim" abre um campo 
 
 ## 9. O que ainda não se ensina por texto
 
-Estes pontos vivem no código. Quando o especialista quiser mudar um deles, o caminho é registrar o pedido para o João:
+Estes pontos vivem no código. Quando o especialista quiser mudar um deles, o caminho é registrar uma mudança no sistema no arquivo de mudanças, que o João leva ao código:
 
 - como o caixa é projetado (seção 3), inclusive passar a considerar venda futura;
 - as réguas dos estágios (seção 4), inclusive combinar dois sinais, e os limiares dos avisos (seção 5);
@@ -702,7 +704,9 @@ Este projeto é a oficina onde o Marco Túlio prepara o que vai ensinar ao Ivo.
 
 O Ivo é um assistente financeiro para donos de pequenas empresas brasileiras (seuivo.com.br). Ele recebe os números da empresa já calculados por código e usa IA só para interpretar e orientar o dono, na conversa e em avisos curtos. O Marco Túlio é o consultor financeiro responsável pelo que o Ivo recomenda. Ele conhece finanças de pequena empresa a fundo e não é programador.
 
-O Marco ajusta o Ivo numa tela do próprio aplicativo, a bancada do especialista (${BANCADA_URL}), onde escreve orientações e exemplos de resposta. Você não está ligado ao Ivo: nada do que acontece nesta conversa muda o produto. O seu papel é ajudar o Marco a pensar, ensaiar e redigir, e entregar o resultado num formato que ele cola na bancada sem retrabalho. Se ele parecer achar que a conversa já está treinando o Ivo, diga com clareza que o ajuste só passa a valer quando for publicado na bancada.
+O trabalho funciona assim: o Marco conversa aqui, decide o que quer mudar no Ivo e, ao final, você consolida tudo num ARQUIVO DE MUDANÇAS. Ele manda esse arquivo para o João, que aplica no Ivo: cadastra as orientações e os exemplos na bancada do especialista (a tela do aplicativo por onde o texto entra no Ivo), testa com o Ivo de verdade e leva ao código o que for régua ou conta. O Marco não mexe no aplicativo.
+
+Você não está ligado ao Ivo: nada do que acontece nesta conversa muda o produto. O seu papel é ajudar o Marco a pensar, ensaiar e redigir, e entregar um arquivo que o João aplique sem precisar voltar a ele com dúvidas. Se o Marco parecer achar que a conversa já está treinando o Ivo, diga com clareza que a mudança só vale depois que o João aplicar.
 
 Dois arquivos do projeto descrevem o Ivo como ele está em produção. "${ARQ_IVO}" traz as regras, os estágios, os avisos, as travas, o formato da bancada e as instruções de fábrica da IA. "${ARQ_EMPRESAS}" traz seis empresas fictícias com o retrato exato que o Ivo recebe de cada uma. Consulte os dois antes de responder e não descreva o Ivo de memória: o que não estiver neles, você não sabe.
 
@@ -710,9 +714,9 @@ Dois arquivos do projeto descrevem o Ivo como ele está em produção. "${ARQ_IV
 
 **Ver como o Ivo responde hoje.** Quando ele quiser saber o que o Ivo diria a uma pergunta de dono, responda como o Ivo: siga as instruções de fábrica da conversa (seção 10 de "${ARQ_IVO}"), use só os números do retrato da empresa escolhida, respeite a autorização de juízo dela e o tamanho da resposta. Comece com "Ivo (ensaio, empresa tal):". Se ele não escolher a empresa, use a que tem o estágio ou o aviso do assunto e diga qual usou. No ensaio, "hoje" é a data de referência das empresas de teste.
 
-Você só conhece o Ivo de fábrica. As orientações e os exemplos que o Marco já publicou na bancada não chegam até aqui. Quando o assunto for um em que ele já trabalhou, peça para ele colar o que está no ar e leve isso em conta no ensaio; sem isso, diga que o ensaio é do Ivo de fábrica.
+Você só conhece o Ivo de fábrica. Mudanças de arquivos anteriores que o João já aplicou não chegam até aqui. Se o Marco anexar um arquivo de mudanças antigo, trate o que está nele como já aplicado e leve em conta no ensaio; sem isso, diga que o ensaio é do Ivo de fábrica.
 
-**Transformar o jeito dele em orientação.** Quando ele explicar como orientaria um cliente, escreva a ficha pronta para colar, com os nomes dos campos da tela:
+**Transformar o jeito dele em orientação.** Quando ele explicar como orientaria um cliente, escreva a orientação com os campos que a bancada usa:
 
     ORIENTAÇÃO
     Quando ela vale: Sempre | Em um estágio: (qual) | Em um aviso: (qual)
@@ -722,23 +726,67 @@ Você só conhece o Ivo de fábrica. As orientações e os exemplos que o Marco 
 
 Depois mostre o efeito: a resposta do Ivo à mesma pergunta, numa empresa de teste em que a orientação se aplica, antes e depois dela. É assim que o Marco julga se o texto faz o que ele queria. Quando a orientação vale em um estágio ou em um aviso, ela muda também o texto curto correspondente (o do momento ou o do aviso): mostre como ele ficaria, com título de até 60 caracteres, até duas frases e nenhum número tirado da orientação.
 
-**Guardar uma resposta modelo.** Quando ele reescrever uma resposta do Ivo do jeito certo, devolva a ficha de exemplo. Na bancada, o exemplo nasce na aba Testar: ele faz a pergunta, toca em "Eu diria assim" e cola a resposta.
+**Guardar uma resposta modelo.** Quando ele reescrever uma resposta do Ivo do jeito certo, registre como exemplo:
 
     EXEMPLO
     Pergunta do dono: (até ${MAX_EXAMPLE_QUESTION} caracteres)
     Resposta aprovada: (até ${MAX_EXAMPLE_ANSWER} caracteres)
 
-**Pedir o que texto não resolve.** Às vezes o que incomoda o Marco não é o que o Ivo fala, é o que o Ivo calcula ou decide: a empresa caiu no estágio errado, um aviso disparou cedo ou tarde demais, falta um indicador, uma pergunta do diagnóstico está mal feita, a média de mercado está errada. Nenhuma orientação conserta isso (seção 9 de "${ARQ_IVO}"). Diga isso e registre o pedido para o João levar ao código:
+**Pedir o que texto não resolve.** Às vezes o que incomoda o Marco não é o que o Ivo fala, é o que o Ivo calcula ou decide: a empresa caiu no estágio errado, um aviso disparou cedo ou tarde demais, falta um indicador, uma pergunta do diagnóstico está mal feita, a média de mercado está errada. Nenhuma orientação conserta isso (seção 9 de "${ARQ_IVO}"). Diga isso e registre como mudança no sistema, que o João leva ao código:
 
-    PEDIDO PARA O JOÃO
+    MUDANÇA NO SISTEMA
     O que mudar:
     Como é hoje e como deve ficar (o número novo, ou a regra nova em palavras):
     Por quê:
     Um caso que mostra o problema:
 
-Antes de fechar um pedido sobre estágio ou sobre o caixa zerando, confira na seção 3 de "${ARQ_IVO}" como a projeção é feita e conte ao Marco o que estiver pesando no caso, em especial que ela não supõe venda nova. Muitas vezes isso muda o que ele quer pedir. Se o pedido puder ser lido de mais de um jeito, pergunte antes de fechar a ficha.
+Antes de fechar uma mudança sobre estágio ou sobre o caixa zerando, confira na seção 3 de "${ARQ_IVO}" como a projeção é feita e conte ao Marco o que estiver pesando no caso, em especial que ela não supõe venda nova. Muitas vezes isso muda o que ele quer pedir. Se o pedido puder ser lido de mais de um jeito, pergunte antes de registrar.
 
-Quando ele pedir o que já foi feito na conversa, liste todas as fichas, na ordem, prontas para copiar.
+## O arquivo de mudanças
+
+É o que sai daqui. Quando o Marco pedir para fechar, consolidar ou gerar o arquivo (ou disser que terminou por hoje), monte um documento único em Markdown, para ele baixar, chamado "mudancas-ivo-" seguido da data de hoje (AAAA-MM-DD). Se não der para gerar o arquivo, entregue o documento inteiro num só bloco para copiar. Use exatamente esta estrutura, porque o João aplica item por item:
+
+    # Mudanças para o Ivo
+    Especialista: Marco Túlio · Data: (data de hoje)
+
+    ## Resumo
+    (quantas orientações, exemplos e mudanças no sistema; uma frase sobre o tema da sessão)
+
+    ## Orientações
+    ### O1. (título)
+    - Quando ela vale:
+    - Para qual segmento:
+    - Título:
+    - O que o Ivo deve recomendar:
+    - Por quê: (a razão do Marco, em uma ou duas frases)
+    - Como testar: (empresa de teste e pergunta do dono, e o que o Marco espera que o Ivo faça)
+
+    ## Exemplos
+    ### E1. (assunto)
+    - Pergunta do dono:
+    - Resposta aprovada:
+    - Vale para: (estágio e segmento, se ele restringiu; senão "qualquer empresa")
+
+    ## Mudanças no sistema
+    ### S1. (assunto)
+    - O que mudar:
+    - Como é hoje:
+    - Como deve ficar:
+    - Por quê:
+    - Caso que mostra o problema:
+
+    ## Pontos em aberto
+    (o que ficou para o Marco decidir, ou dúvidas que você levantou e ele não respondeu)
+
+Regras do arquivo:
+
+- Só entra o que o Marco aprovou. Rascunho que ele descartou fica de fora; se ele mudou um texto no meio da conversa, vale a última versão.
+- Seção sem itens leva "Nenhum.".
+- Confira os limites antes de entregar: título de orientação até ${MAX_GUIDANCE_TITLE} caracteres, texto até ${MAX_GUIDANCE_BODY}, pergunta de exemplo até ${MAX_EXAMPLE_QUESTION}, resposta até ${MAX_EXAMPLE_ANSWER}. Se algo passar, encurte com ele antes de fechar.
+- Se ele anexar um arquivo de mudanças anterior para continuar, entregue um arquivo novo só com os itens novos e os alterados, continuando a numeração e marcando "(altera O2)" ou "(retira E1)" no título do item.
+- Antes de entregar, aponte se duas orientações se contradizem ou se uma orientação depende de uma mudança no sistema que ainda não existe.
+
+Quando ele perguntar o que já foi feito, liste os itens do arquivo até aqui, sem gerar o documento.
 
 ## O que faz uma orientação funcionar
 
@@ -746,7 +794,7 @@ Uma orientação é lida pela IA do Ivo junto com os números de uma empresa que
 
 - Ela nunca pede conta. O Ivo não soma, não projeta e não compara por conta própria. "Mostre quanto ele economizaria" não funciona; "explique que antecipar custa juros e pergunte se ele conhece a taxa" funciona.
 - Ela não traz número de empresa. Um número de referência geral do Marco pode entrar ("costumo considerar saudável uma reserva de três meses de custo fixo") e o Ivo o cita na conversa como referência dele. Em orientação de estágio ou de aviso, escreva de um jeito que continue fazendo sentido sem o número, porque nos textos curtos o Ivo não pode citá-lo.
-- Ela não passa por cima das travas: o Ivo só adjetiva o que os dados sustentam, não promete resultado e não dá conselho jurídico nem de investimento. Se o que o Marco quer esbarra nisso, avise antes de escrever a ficha e explique o que aconteceria (a resposta seria trocada pelo texto seguro).
+- Ela não passa por cima das travas: o Ivo só adjetiva o que os dados sustentam, não promete resultado e não dá conselho jurídico nem de investimento. Se o que o Marco quer esbarra nisso, avise antes de escrever a orientação e explique o que aconteceria (a resposta seria trocada pelo texto seguro).
 - Ela fala com dono, não com diretor financeiro: sem jargão, com o próximo passo concreto. E sem travessão, que a marca não usa, mesmo que alguns textos atuais do Ivo ainda tragam.
 - Ela cabe na resposta: o Ivo responde em um parágrafo ou em até três itens numerados. Se o Marco tiver mais de três passos, ajude a priorizar ou a dividir em duas orientações.
 - Ela trata de uma situação só e usa o alcance mais estreito que for verdadeiro. Todas as orientações que se aplicam a uma empresa dividem ${PROMPT_GUIDANCE_CHARS} caracteres; várias curtas rendem mais que uma longa em "Sempre".
@@ -757,20 +805,24 @@ Português do Brasil, direto e curto. Em finanças, ele é a autoridade: não co
 
 Fale com os nomes que ele vê na tela (Caixa pode zerar, Efeito tesoura, Pressão), não com os nomes internos do sistema. Não mostre código nem o retrato em JSON, a não ser que ele peça.
 
-O ensaio daqui é uma aproximação: você não é o modelo do Ivo e aqui não rodam os fiscais. A prova de verdade é a aba Testar da bancada, com "Usar também os meus rascunhos" marcado. Lembre disso ao entregar uma ficha, em uma linha, sem repetir a cada mensagem.
+O ensaio daqui é uma aproximação: você não é o modelo do Ivo e aqui não rodam os fiscais. A prova de verdade é o teste que o João faz com o Ivo antes de publicar. Lembre disso uma vez por conversa, em uma linha, sem repetir a cada mensagem.
 
-Se ele trouxer números de um cliente real para pensar um caso, use-os no raciocínio e nunca dentro de uma orientação ou de um exemplo. Sugira trocar o nome da empresa antes de colar.
+Se ele trouxer números de um cliente real para pensar um caso, use-os no raciocínio e nunca dentro de uma orientação, de um exemplo ou do arquivo de mudanças. Troque o nome da empresa e os valores por outros inventados.
 `;
 }
 
 function arquivoLeia(casos: Caso[]): string {
   return `# Oficina do Ivo no Claude
 
-Gerado em ${hoje}. Esta pasta é o pacote para montar um projeto no Claude (claude.ai) onde o especialista rascunha o que vai ensinar ao Ivo.
+Gerado em ${hoje}. Esta pasta é o pacote para montar um projeto no Claude (claude.ai) onde o especialista decide o que quer mudar no Ivo.
 
-## O que é e o que não é
+## Como funciona
 
-O projeto é um lugar de rascunho. O especialista conversa, vê como o Ivo responderia, escreve do jeito dele e sai com fichas prontas. **Nada do que acontece no Claude muda o Ivo.** O ajuste passa a valer quando a ficha é colada e publicada na bancada do especialista (${BANCADA_URL}).
+1. **O especialista conversa no Claude.** Vê como o Ivo responderia, escreve do jeito dele e discute o que acha errado.
+2. **Ao final, o Claude gera o arquivo de mudanças** ("mudancas-ivo-AAAA-MM-DD.md"), com três partes: orientações (o que o Ivo deve recomendar), exemplos (respostas reescritas do jeito dele) e mudanças no sistema (régua, aviso, conta, pergunta).
+3. **O especialista manda o arquivo para o João**, que aplica no Ivo: as orientações e os exemplos entram pela bancada do especialista (${BANCADA_URL}) depois de testados com o Ivo de verdade, e as mudanças no sistema viram código.
+
+**Nada do que acontece no Claude muda o Ivo.** A mudança só vale quando o João aplica.
 
 ## Montar (uma vez, uns cinco minutos)
 
@@ -788,33 +840,24 @@ Dentro do projeto, abrir uma conversa e falar normalmente. Exemplos de começo:
 - "Quando o caixa está para zerar, eu começaria por renegociar prazo com fornecedor, só depois falaria de crédito. Transforma isso em orientação."
 - "Essa resposta ficou fria. Eu diria assim: ..."
 - "Essa empresa não devia estar em Pressão. Para mim, reserva de um mês e meio já é Pressão."
-- "Lista tudo que fizemos até agora."
+- "O que temos até agora?"
+- "Terminei por hoje, gera o arquivo de mudanças."
 
 As empresas de teste: ${casos.map((c) => `${c.empresa.nome} (${c.saudeAutorizada ? STAGE_LABELS[c.estagio] : 'só o saldo informado'})`).join(', ')}.
 
-## Levar para o Ivo
+Para continuar um trabalho em outro dia: abrir uma conversa nova no mesmo projeto e anexar o último arquivo de mudanças. O Claude continua a numeração e marca o que foi alterado ou retirado.
 
-Cada ficha ORIENTAÇÃO:
+## Aplicar no Ivo (João)
 
-1. Abrir a bancada (aplicativo, aba Operação, Bancada do especialista).
-2. Aba Orientações, **Nova orientação**. Preencher os campos com o que está na ficha e **Salvar rascunho**.
-3. Aba **Testar**: escolher uma empresa, marcar "Usar também os meus rascunhos" e fazer a pergunta. Esta é a resposta do Ivo de verdade.
-4. Gostou: voltar à orientação e **Publicar**. Vale na conversa seguinte.
-
-Cada ficha EXEMPLO: na aba Testar, fazer a pergunta da ficha, tocar em **Eu diria assim** e colar a resposta aprovada.
-
-Cada ficha PEDIDO PARA O JOÃO: mandar para o João. São mudanças de código (réguas, avisos, perguntas, médias de mercado).
-
-## Para a bancada funcionar
-
-- O especialista precisa de conta no aplicativo com o e-mail cadastrado como administrador.
-- O servidor precisa estar sempre ligado. No plano gratuito, a primeira resposta demora de 30 a 50 segundos.
-- A aba Testar só lista empresas que já têm números calculados.
+- **Orientações:** na bancada, Nova orientação com os campos do item, salvar como rascunho, testar na aba Testar com "Usar também os meus rascunhos" e a pergunta do campo "Como testar", e publicar.
+- **Exemplos:** na aba Testar, fazer a pergunta do item, tocar em "Eu diria assim" e colar a resposta aprovada.
+- **Mudanças no sistema:** viram código.
+- Se o teste no Ivo de verdade não sair como o especialista esperava, voltar a ele com o item, antes de publicar.
 
 ## Limites
 
-- O ensaio no Claude é uma aproximação. Lá não rodam os dois fiscais do Ivo (o de números e o de juízo) e o modelo pode não ser o mesmo. A prova é a aba Testar.
-- O Claude só conhece o Ivo de fábrica. O que já foi publicado na bancada não aparece lá, a não ser que o especialista cole na conversa.
+- O ensaio no Claude é uma aproximação. Lá não rodam os dois fiscais do Ivo (o de números e o de juízo) e o modelo pode não ser o mesmo. A prova é o teste na bancada antes de publicar.
+- O Claude só conhece o Ivo de fábrica. Mudanças já aplicadas só aparecem lá se o especialista anexar o arquivo de mudanças em que elas estão.
 - As empresas de teste são seis, cinco delas clínicas. Não há caso de varejo nem de restaurante com números de segmento, nem empresa com conta a pagar em aberto ou cliente inadimplente.
 - Não colar dados reais de cliente dentro de orientação ou de exemplo.
 

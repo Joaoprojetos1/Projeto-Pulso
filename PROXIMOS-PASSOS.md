@@ -48,11 +48,14 @@ ninguém; o primeiro uso dele é também o primeiro teste em produção.
 
 **Desde 13/10 existe a oficina no Claude** (pasta [`projeto-claude/`](projeto-claude/LEIA-PRIMEIRO.md)).
 É um pacote de três arquivos para montar um projeto em claude.ai, onde ele já
-trabalha: conversa, vê como o Ivo responderia a seis empresas de teste e sai
-com fichas no formato dos campos da bancada. A oficina é rascunho; o que muda o
-Ivo continua sendo publicar na bancada. O que ele pedir e for régua ou conta
-sai como "pedido para o João" e vira código. Falta: ele criar o projeto na
-conta dele (cinco minutos, passo a passo no `LEIA-PRIMEIRO.md`). O pacote é
+trabalha: conversa, vê como o Ivo responderia a seis empresas de teste e, ao
+final, o Claude gera um **arquivo de mudanças** (`mudancas-ivo-AAAA-MM-DD.md`)
+com orientações, exemplos e mudanças no sistema. **Decisão do João (14/10): por
+enquanto o Marco não usa a bancada.** Ele manda o arquivo ao João, e quem
+aplica somos nós: orientações e exemplos entram pela bancada depois de testados
+com o Ivo de verdade (o campo "Como testar" de cada item diz a pergunta e o que
+ele espera), e as mudanças no sistema viram código. Falta: ele criar o projeto
+na conta dele (cinco minutos, passo a passo no `LEIA-PRIMEIRO.md`). O pacote é
 gerado do código com `pnpm pacote-claude`; regerar e trocar os arquivos no
 projeto sempre que mudar aviso, régua ou campo da bancada.
 

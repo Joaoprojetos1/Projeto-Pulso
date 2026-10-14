@@ -1,13 +1,13 @@
 # Empresas de teste do Ivo
 
-Gerado em 2026-10-13 a partir do código do Ivo. Todas as empresas e todos os números são INVENTADOS. A data de referência de todas é 15 de julho de 2026.
+Gerado em 2026-10-14 a partir do código do Ivo. Todas as empresas e todos os números são INVENTADOS. A data de referência de todas é 15 de julho de 2026.
 
 Cada empresa abaixo passou pelo motor de verdade: os indicadores, o estágio e os avisos são os que o Ivo calcularia. O bloco "retrato exato" é, letra por letra, o que a IA do Ivo recebe antes de responder ao dono. Para ensaiar uma resposta do Ivo, use só os números desse bloco. No ensaio, "hoje" é a data de referência acima.
 
 Como ler cada empresa:
 
 - **A história** é contexto para quem ensaia. Um número que aparece só nela (por exemplo, a fatia de convênio) não está no retrato, e o Ivo não poderia citá-lo.
-- **Os textos de momento e de aviso** mostrados são os de reserva, os que entram quando a IA não redige. Em produção a IA escreve esses textos a partir dos mesmos fatos, e é nesse ponto que uma orientação de estágio ou de aviso entra. Alguns textos de reserva ainda trazem travessão; as fichas novas não devem trazer.
+- **Os textos de momento e de aviso** mostrados são os de reserva, os que entram quando a IA não redige. Em produção a IA escreve esses textos a partir dos mesmos fatos, e é nesse ponto que uma orientação de estágio ou de aviso entra. Alguns textos de reserva ainda trazem travessão; as orientações e os exemplos novos não devem trazer.
 - **No retrato**, dinheiro vem em centavos e proporção em decimal. Alguns campos: `avgLatenessDays` é o atraso médio real dos clientes além do vencimento; `openReceivablesCents` e `openPayablesCents` são os totais a receber e a pagar em aberto; `stalenessDays` é há quantos dias o saldo foi informado; `firedPremissas` são os sinais do diagnóstico que dispararam (P1 reserva de caixa, P2 zeragem projetada do caixa, P3 tesoura persistente, P4 ciclo de caixa piorando, P5 margem de contribuição frágil, P6 receita perto do ponto de equilíbrio, P7 concentração em um cliente, P8 inadimplência da carteira); `insufficientReason` diz por que um indicador não pôde ser calculado.
 
 Limites deste pacote: cinco das seis empresas são clínicas e nenhuma informou os números do mês do segmento (glosa, ocupação), então os avisos de segmento (clínica, varejo, restaurante) não aparecem em nenhum caso. Nenhuma tem conta a pagar em aberto nem cliente inadimplente. Dá para redigir orientação para essas situações, mas o ensaio aqui fica sem retrato; o teste de verdade é na bancada.
