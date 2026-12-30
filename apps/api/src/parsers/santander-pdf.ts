@@ -73,7 +73,8 @@ export function parseSantanderStatement(text: string): BankStatementResult {
   let inRecord = false;
   let recordStartLine = 0;
 
-  const push = (valueLine: string, lineNo: number) => {
+  const push = (bruta: string, lineNo: number) => {
+    const valueLine = separarDocumento(bruta);
     if (!currentDate) throw new ParseError('lançamento sem data', { line: lineNo });
     records.push({
       date: currentDate,
@@ -112,7 +113,7 @@ export function parseSantanderStatement(text: string): BankStatementResult {
       const rest = dl[2]!.trim();
       recordStartLine = lineNo;
       if (rest !== '' && findMoneyTokens(rest).length > 0) {
-        descParts = [stripDocAndMoney(rest)];
+        descParts = [stripDocAndMoney(separarDocumento(rest))];
         inRecord = true;
         push(rest, lineNo);
       } else {
@@ -142,6 +143,8 @@ export function parseSantanderStatement(text: string): BankStatementResult {
   const withSaldo = records.filter((r) => findMoneyTokens(r.valueLine).length >= 2).length;
   const perLineSaldo = withSaldo / records.length > 0.7;
 
+  if (vemDoMaisNovo(records, perLineSaldo)) records.reverse();
+
   const entries: Entry[] = [];
   let prevSaldo: number | null = null;
 
@@ -157,12 +160,6 @@ export function parseSantanderStatement(text: string): BankStatementResult {
       amountSigned = saldoCents - prevSaldo;
     } else {
       amountSigned = brMoneyToCents(tokens[0]!, { line: rec.line, column: 'valor' });
-      if (!perLineSaldo && /\./.test(tokens[0]!)) {
-        warnings.push({
-          line: rec.line,
-          message: 'valor com separador de milhar sem saldo por linha para conferir — possível ambiguidade documento×valor',
-        });
-      }
     }
     if (saldoCents != null) {
       prevSaldo = saldoCents;
@@ -207,6 +204,52 @@ function kindFor(
   if (INFLOW.has(category)) return 'receivable';
   if (OUTFLOW.has(category)) return 'payable';
   return signedCents >= 0 ? 'receivable' : 'payable';
+}
+
+const DOCUMENTO = 6;
+/** Linha de PIX: o CPF ou CNPJ de quem pagou vem antes do documento, também colado. */
+const CPF_CNPJ = [11, 14];
+
+/**
+ * Separa o documento do valor quando vêm colados: `9103321.042,08` é o documento
+ * 910332 e o valor 1.042,08. O documento tem SEMPRE 6 dígitos, então o que sobra
+ * antes da vírgula (1 a 3 dígitos) é o valor. A conferência com o saldo
+ * (conferencia.ts) é quem garante que a regra segue valendo.
+ */
+export function separarDocumento(linha: string): string {
+  const m = /^(.*?)(\d+)((?:\.\d{3})*,\d{2}.*)$/.exec(linha);
+  if (!m) return linha;
+  const [, antes, digitos, resto] = m as unknown as [string, string, string, string];
+  if (digitos.length <= 3) return linha;
+  const sobra = digitos.length - DOCUMENTO;
+  const casas = [sobra, ...CPF_CNPJ.map((n) => sobra - n)].find((n) => n >= 1 && n <= 3);
+  if (!casas) return linha;
+  return `${antes}${digitos.slice(0, -casas)} ${digitos.slice(-casas)}${resto}`;
+}
+
+/**
+ * Um dos modelos lista do dia mais NOVO para o mais antigo. Aí o saldo anterior é
+ * o da linha de BAIXO. Quem decide é a conta: em que sentido o valor escrito bate
+ * com a diferença de saldos. Sem saldo por linha, vale a ordem das datas.
+ */
+function vemDoMaisNovo(records: RawRecord[], perLineSaldo: boolean): boolean {
+  if (perLineSaldo) {
+    const lidos = records.map((r) => {
+      const t = findMoneyTokens(r.valueLine);
+      return t.length >= 2 ? { valor: brMoneyToCents(t[0]!), saldo: brMoneyToCents(t[t.length - 1]!) } : null;
+    });
+    let descendo = 0;
+    let subindo = 0;
+    for (let i = 1; i < lidos.length; i++) {
+      const a = lidos[i - 1];
+      const b = lidos[i];
+      if (!a || !b) continue;
+      if (Math.abs(b.saldo - a.saldo) === Math.abs(b.valor)) subindo++;
+      if (Math.abs(a.saldo - b.saldo) === Math.abs(a.valor)) descendo++;
+    }
+    if (descendo !== subindo) return descendo > subindo;
+  }
+  return records[0]!.date > records[records.length - 1]!.date;
 }
 
 /** Para registros inline: tira o documento (dígitos) e a moeda do fim, sobra a descrição. */

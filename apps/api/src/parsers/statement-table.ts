@@ -95,11 +95,37 @@ function detectStatement(rows: string[][]): StatementShape | null {
   return null;
 }
 
+/**
+ * Extrato em texto SEM cabeçalho (Itaú): três colunas, sempre data, histórico e
+ * valor. Só aceita se TODAS as linhas tiverem essa forma; na dúvida, recusa.
+ */
+function detectSemCabecalho(rows: string[][]): StatementShape | null {
+  const cheias = rows.filter((r) => r.some((c) => c.trim() !== ''));
+  const ok = cheias.every(
+    (r) => r.length === 3 && /^\d{2}\/\d{2}\/\d{4}$/.test(r[0]!.trim()) && /^-?[\d.]+,\d{2}$/.test(r[2]!.trim()),
+  );
+  if (cheias.length < 2 || !ok) return null;
+  return { headerRow: -1, date: 0, desc: 1, value: 2, credit: -1, debit: -1, balance: -1, type: -1 };
+}
+
+/** Um saldo por dia: o do FIM do dia, esteja o arquivo em ordem crescente ou não. */
+function saldoDeFechamento(balances: CashBalance[]): CashBalance[] {
+  const doMaisNovo = balances.length > 1 && balances[0]!.observedOn > balances[balances.length - 1]!.observedOn;
+  const emOrdem = doMaisNovo ? [...balances].reverse() : balances;
+  return [...new Map(emOrdem.map((b) => [b.observedOn, b])).values()];
+}
+
 /** Valor de dinheiro do extrato → centavos. BR (vírgula) por padrão; ponto decimal
  *  quando não há vírgula (alguns bancos). Vazio/"-" → null (linha sem movimento). */
 function amountToCents(raw: string, line: number): number | null {
-  const s = (raw ?? '').trim();
+  let s = (raw ?? '').trim();
   if (s === '' || s === '-') return null;
+  // Caixa e outros: "35,00 D" é saída, "1.200,50 C" é entrada
+  const dc = /^([\d.,\s]+)([DC])$/i.exec(s);
+  if (dc) {
+    const v = amountToCents(dc[1]!, line);
+    return v == null ? null : dc[2]!.toUpperCase() === 'D' ? -Math.abs(v) : Math.abs(v);
+  }
   return s.includes(',') ? brMoneyToCents(s, { line }) : ofxAmountToCents(s, { line });
 }
 
@@ -108,7 +134,7 @@ function amountToCents(raw: string, line: number): number | null {
  * (recebe a matriz de células) — testável sem binário.
  */
 export function parseStatementRows(rows: string[][]): BankStatementResult {
-  const shape = detectStatement(rows);
+  const shape = detectStatement(rows) ?? detectSemCabecalho(rows);
   if (!shape) {
     throw new ParseError(
       'Não reconheci as colunas deste extrato. Esperava ao menos uma coluna de DATA e ' +
@@ -193,7 +219,7 @@ export function parseStatementRows(rows: string[][]): BankStatementResult {
   datas.sort();
   return {
     entries,
-    balances,
+    balances: saldoDeFechamento(balances),
     warnings,
     meta: {
       source: 'bank_spreadsheet',

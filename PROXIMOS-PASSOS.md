@@ -113,8 +113,11 @@ projeto sempre que mudar aviso, régua ou campo da bancada.
 - **Administradores:** quem estiver em `PULSO_ADMIN_EMAILS` vira admin ao
   entrar. Conferir se o e-mail do Marco está lá e se ele já criou a conta.
 - **Arquivos reais de mais empresas** para calibrar folha, maquininha e
-  relatórios. Os leitores de extrato já foram conferidos contra dois casos
-  reais. Dado real nunca entra no repositório.
+  relatórios, e PDFs de outros bancos (hoje só Inter e Santander em PDF; OFX, CSV
+  e Excel servem para qualquer banco). Os dois PDFs fecham o saldo centavo por
+  centavo em 14 extratos reais. Dado real nunca entra no repositório.
+- **Santander enviado antes de 29/12/2026:** o leitor antigo errava valores. Quem
+  mandou PDF do Santander antes disso precisa apagar e mandar de novo.
 - **Limpar as contas de teste** deixadas em produção (`*@teste.pulso`), pelo
   painel de operação.
 - **Rodapé do site:** a razão social contém "Oliveira Alves". Foi publicada por
@@ -129,6 +132,11 @@ dossiê de cada empresa).
 
 ## 5. Código que dá para fazer sem esperar ninguém
 
+- **Arquivo e foto pelo WhatsApp**, com o dono confirmando antes de guardar.
+  Antes disso, confirmar a posse do telefone com um código: hoje qualquer conta
+  pode cadastrar qualquer número.
+- PDF dos outros bancos e saldo de duas contas no mesmo dia (hoje um sobrescreve
+  o outro).
 - Filtrar as perguntas de setor do diagnóstico pelo segmento escolhido.
 - Distribuição visual da segunda tela do app (ficou sem direção no teste).
 - Referência de mercado para restaurante.

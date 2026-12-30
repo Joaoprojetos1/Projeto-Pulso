@@ -7,6 +7,8 @@
  * recusados com mensagem clara — têm outro caminho.
  */
 
+import { exigirQueFeche } from './conferencia';
+import { decodeCsvBuffer } from './csv';
 import { parseInterStatement } from './inter-pdf';
 import { parseOfx } from './ofx';
 import { parseSantanderStatement } from './santander-pdf';
@@ -23,10 +25,16 @@ export async function detectAndParseBankStatement(
   if (head.startsWith('%PDF')) {
     const text = await extractPdfText(buf);
     if (/banco inter|\binter\b.*ag[êe]ncia|Saldo do dia:/i.test(text)) {
-      return parseInterStatement(text);
+      return exigirQueFeche(parseInterStatement(text));
     }
     if (/santander|internet banking empresarial|Conta Corrente > Extrato/i.test(text)) {
-      return parseSantanderStatement(text);
+      return exigirQueFeche(parseSantanderStatement(text));
+    }
+    if (text.replace(/\s/g, '').length < 40) {
+      throw new ParseError(
+        'Este PDF é uma imagem (foto ou digitalização), e eu ainda não leio imagem. ' +
+          'Baixe o extrato direto do site do banco, em OFX, Excel ou PDF.',
+      );
     }
     throw new ParseError(
       'PDF de banco não reconhecido. Hoje leio extrato do Inter e do Santander; ' +
@@ -40,8 +48,17 @@ export async function detectAndParseBankStatement(
     return parseBankSpreadsheet(buf);
   }
 
+  if (buf[0] === 0xd0 && buf[1] === 0xcf) {
+    throw new ParseError(
+      'Este é um Excel no formato antigo (.xls). Abra e salve como .xlsx ou CSV, ou baixe o OFX no banco.',
+    );
+  }
+  if ((buf[0] === 0xff && buf[1] === 0xd8) || (buf[0] === 0x89 && buf[1] === 0x50)) {
+    throw new ParseError('Isto é uma foto, e eu ainda não leio imagem. Baixe o extrato no site do banco, em OFX, Excel ou PDF.');
+  }
+
   // não-PDF, não-ZIP: OFX é texto (ASCII/latin-1). HTML seria relatório de sistema.
-  const text = buf.toString('utf8');
+  const text = decodeCsvBuffer(buf);
   if (/<OFX>|OFXHEADER/i.test(text)) {
     return parseOfx(text);
   }
@@ -51,8 +68,8 @@ export async function detectAndParseBankStatement(
         'bancário. Esse tipo de arquivo entra por outro caminho.',
     );
   }
-  // CSV: extrato bancário em planilha de texto → leitor de planilha.
-  if (/[;,\t]/.test(text.split(/\r?\n/)[0] ?? '')) {
+  // CSV: o cabeçalho pode vir depois de linhas soltas (nome, agência, conta).
+  if (text.split(/\r?\n/, 25).some((l) => /[;,\t].*[;,\t]/.test(l))) {
     return parseBankSpreadsheet(buf);
   }
   throw new ParseError(

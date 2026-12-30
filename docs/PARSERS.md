@@ -39,10 +39,10 @@ Analisamos dois negócios:
 | Formato | PDF com texto, porém **quebrado**: um lançamento se espalha por até 4 linhas. |
 | Estrutura | Data numa linha; descrição em 1–3 linhas (quebra "GETNET" em "G"+"ETNET"); linha final `documento+valor(+saldo)` colados. |
 | Valor | Milhar `.`, decimal `,`; saída com `-` colado (`-13.954,81`). |
-| Saldo | **Dois layouts**: um traz o saldo corrido em **toda** linha; o outro só no **último lançamento do dia**. |
+| Saldo | **Dois layouts**: um traz o saldo corrido em **toda** linha; o outro só no **último lançamento do dia**. Um dos modelos vem em ordem **decrescente** (do dia mais novo para o mais antigo). |
 | Contraparte | **Não existe**: PIX de cliente vem só com um número de documento (varejo de balcão). |
 | Fecho | Bloco `A - Saldo de Conta Corrente ... D - Saldo Disponível Total`. |
-| **Armadilha grave** | Quando o valor tem separador de milhar e vem colado no documento (`...38092.155,95`), é **impossível** saber pelo texto onde o documento acaba (`092.155,95` vs `2.155,95`). Ver estratégia em 2b. |
+| **Armadilha grave** | Quando o valor tem separador de milhar e vem colado no documento (`...38092.155,95`), o texto sozinho não diz onde o documento acaba (`092.155,95` vs `2.155,95`). O que resolve é o tamanho fixo do documento. Ver estratégia em 2b. |
 
 ### 1c. Linx Microvix — 4 relatórios (HTML salvo como `.xls`)
 
@@ -86,11 +86,36 @@ Campos canônicos: `entry.kind`, `entry.amount`, `entry.issuedOn` (competência)
 
 ### 2b. Estratégia contra a ambiguidade do Santander
 
-Quando o saldo corrido está em **cada linha**, o valor é a **diferença de saldos**
-(`saldo_atual − saldo_anterior`) — exato, dribla a ambiguidade documento×valor.
-Quando o saldo só aparece no fim do dia, caímos no token de valor (melhor-esforço)
-e **emitimos aviso** para valores com separador de milhar. **Para esse layout, o OFX
-é a fonte recomendada** — é a razão concreta pela qual o CLAUDE.md pede OFX/CSV.
+O documento do Santander tem **sempre 6 dígitos** (medido em 485 lançamentos
+reais), às vezes com o CPF (11) ou o CNPJ (14) de quem pagou colado antes. Com o
+tamanho fixo, `separarDocumento` corta no lugar certo e o valor deixa de ser
+palpite. Quando o saldo corrido está em cada linha, a diferença de saldos confirma
+o valor. `vemDoMaisNovo` reconhece o modelo em ordem decrescente.
+
+### 2b.1 Conferência: o extrato precisa fechar
+
+`apps/api/src/parsers/conferencia.ts`. Depois de ler um PDF, o código confere dia a
+dia se `saldo anterior + entradas − saídas = saldo do dia`. Diferença pequena vira
+aviso; diferença acima de 2% do volume **recusa o arquivo** e pede o OFX. Número
+errado guardado em silêncio é pior que arquivo recusado.
+
+Medido em 14 extratos reais (6 Santander, 8 Inter): 327 de 327 dias conferidos
+fecham centavo por centavo.
+
+### 2b.2 Extratos que se sobrepõem
+
+Quem manda "janeiro a março" e depois "março a abril" manda março duas vezes.
+`semRepetidos`, em `routes/import.ts`, guarda só o que ainda não estava guardado e
+responde quantos repetiu (`rowsRepeated`). Limites conhecidos: apagar o arquivo mais
+antigo de dois sobrepostos deixa um buraco no período comum; e o saldo é um por
+empresa e dia, então dois bancos no mesmo dia ainda não se somam.
+
+### 2b.3 CSV e Excel
+
+Aceita acentuação antiga (latin-1), valor com D/C no fim, texto de três colunas sem
+cabeçalho, cabeçalho depois de linhas soltas e a linha de saldo de fechamento do dia.
+Foto, Excel antigo (`.xls`) e PDF só de imagem são recusados com uma mensagem que diz
+o que mandar no lugar.
 
 ### 2c. OFX → canônico
 

@@ -91,3 +91,29 @@ describe('POST /me/import', () => {
     expect(res.json().error).toMatch(/relatório do sistema/i);
   });
 });
+
+describe('extratos que se sobrepõem', () => {
+  const enviar = (csv: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/me/import',
+      headers: auth(),
+      payload: { filename: 'extrato.csv', contentBase64: Buffer.from(csv).toString('base64') },
+    });
+  const total = async () => (await sql`SELECT count(*)::int AS n FROM entries WHERE settled_on >= '2026-09-01'`)[0]!.n;
+
+  it('não conta o mesmo dinheiro duas vezes, e respeita valores iguais no mesmo dia', async () => {
+    const setembro = 'Data;Descrição;Valor\n01/09/2026;PIX;10,00\n01/09/2026;PIX;10,00\n02/09/2026;PIX;30,00\n';
+    expect((await enviar(setembro)).json().import.rowsImported).toBe(2 + 1);
+
+    const maior = await enviar(`${setembro}03/09/2026;PIX;10,00\n`);
+    expect(maior.json().import).toMatchObject({ rowsImported: 1, rowsRepeated: 3 });
+    expect(await total()).toBe(4);
+  });
+
+  it('outra conta com um valor igual no mesmo dia entra inteira', async () => {
+    const outra = await enviar('Data;Descrição;Valor\n01/09/2026;PIX;10,00\n01/09/2026;PIX;77,00\n02/09/2026;PIX;88,00\n');
+    expect(outra.json().import).toMatchObject({ rowsImported: 3, rowsRepeated: 0 });
+    expect(await total()).toBe(7);
+  });
+});

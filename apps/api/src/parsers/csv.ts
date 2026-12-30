@@ -17,6 +17,8 @@ import { ParseError } from './types';
 /** Decodifica o buffer para texto: tira BOM; corrige latin-1 disfarçado de UTF-8. */
 export function decodeCsvBuffer(buf: Buffer): string {
   let text = buf.toString('utf8');
+  // byte que não existe em UTF-8: o arquivo é latin-1 (comum no download dos bancos)
+  if (text.includes('\uFFFD')) text = buf.toString('latin1');
   // heurística de mojibake: latin-1 lido como UTF-8 gera "Ã" seguido de byte alto
   if (/Ã[\x80-\xbf©¡ª§º]/.test(text)) text = buf.toString('latin1');
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1); // BOM

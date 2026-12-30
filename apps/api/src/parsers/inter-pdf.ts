@@ -22,6 +22,10 @@ import { ParseError, type BankStatementResult, type CashBalance, type Entry, typ
 
 const DAY_HEADER = /^(\d{1,2} de [A-Za-zçÇãéêáí]+ de \d{4})\s+Saldo do dia:\s*(-?R\$[\s\d.,]+?)\s*$/i;
 const TXN = /^(.+?):\s*"([^"]*)"(.*)$/;
+/** Fatura, tarifa e afins vêm SEM aspas: "Descrição-R$ 99,90R$ 1.234,56". */
+const TXN_SEM_ASPAS = /^([^":]*[A-Za-zÀ-ú)])\s*((?:-?\s*R\$\s*[\d.]+,\d{2}\s*){2})$/;
+/** Nome comprido quebra em até tantas linhas. */
+const MAX_QUEBRAS = 4;
 const PERIODO = /Per[ií]odo:\s*(\d{2}\/\d{2}\/\d{4})\s+a\s+(\d{2}\/\d{2}\/\d{4})/i;
 const CONTA = /Conta:\s*([\d-]+)/i;
 
@@ -60,7 +64,7 @@ export function parseInterStatement(text: string): BankStatementResult {
 
   for (let i = 0; i < rawLines.length; i++) {
     const lineNo = i + 1;
-    const line = rawLines[i]!.replace(/ /g, ' ').trim();
+    let line = rawLines[i]!.replace(/ /g, ' ').trim();
     if (line === '' || line.startsWith('#')) continue;
 
     if (!period) {
@@ -81,7 +85,24 @@ export function parseInterStatement(text: string): BankStatementResult {
       continue;
     }
 
-    const tx = line.match(TXN);
+    // nome do pagador quebrado em duas ou mais linhas: junta até aparecer valor e saldo
+    if (abreAspasSemFechar(line)) {
+      let junto = line;
+      for (let k = 1; k <= MAX_QUEBRAS && i + k < rawLines.length; k++) {
+        const prox = rawLines[i + k]!.replace(/\u00a0/g, ' ').trim();
+        if (DAY_HEADER.test(prox) || TXN.test(prox)) break;
+        junto += ` ${prox}`;
+        if (TXN.test(junto) && findMoneyTokens(junto).length >= 2) {
+          line = junto;
+          i += k;
+          break;
+        }
+      }
+    }
+
+    const ruido = KNOWN_NOISE.some((re) => re.test(line));
+    const semAspas = ruido ? null : line.match(TXN_SEM_ASPAS);
+    const tx = semAspas ? [line, semAspas[1]!, '', semAspas[2]!] : line.match(TXN);
     if (tx) {
       const tipo = tx[1]!.trim();
       const counterpartyRaw = tx[2]!;
@@ -114,7 +135,7 @@ export function parseInterStatement(text: string): BankStatementResult {
       continue;
     }
 
-    if (!KNOWN_NOISE.some((re) => re.test(line))) {
+    if (!ruido) {
       warnings.push({ line: lineNo, message: 'linha não reconhecida — ignorada' });
     }
   }
@@ -129,6 +150,10 @@ export function parseInterStatement(text: string): BankStatementResult {
     warnings,
     meta: { source: 'inter_pdf', account, period, rowsParsed: entries.length },
   };
+}
+
+function abreAspasSemFechar(line: string): boolean {
+  return /^[^":]+:\s*"[^"]*$/.test(line);
 }
 
 function isoFromBr(ddmmyyyy: string): string {
