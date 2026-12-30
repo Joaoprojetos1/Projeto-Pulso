@@ -32,6 +32,7 @@ import {
 } from '@/lib/api';
 import { brl, dataBR, dias, pct } from '@/lib/format';
 import { relatorioFromDashboard, resumoContadorFromDashboard } from '@/lib/relatorio';
+import { ESPACO_MENU } from '@/components/menu-flutuante';
 import { usePulso } from '@/lib/pulso-context';
 import { colors, fonts } from '@/theme';
 
@@ -190,22 +191,22 @@ export default function Relatorios() {
               style={({ pressed }) => [styles.docBtn, pressed && styles.pressionado]}
               onPress={() => relatorioRef.current?.gerar()}
             >
-              <Ionicons name="download-outline" size={20} color="#FFFFFF" />
+              <Ionicons name="download-outline" size={20} color={colors.sobreAcao} />
               <Text style={styles.docBtnTexto}>Baixar relatório em PDF</Text>
             </Pressable>
             <Text style={styles.docNota}>
-              PDF com a marca, o período e a leitura do Ivo — para salvar, imprimir ou projetar
+              PDF com a marca, o período e a leitura do Ivo, para salvar, imprimir ou projetar
               numa reunião com a equipe.
             </Text>
             <Pressable
               style={({ pressed }) => [styles.docBtnSec, pressed && styles.pressionado]}
               onPress={() => contadorRef.current?.gerar()}
             >
-              <Ionicons name="share-outline" size={19} color={colors.mata} />
+              <Ionicons name="share-outline" size={19} color={colors.texto} />
               <Text style={styles.docBtnSecTexto}>Resumo para o contador (PDF)</Text>
             </Pressable>
             <Text style={styles.docNota}>
-              Um retrato enxuto do caixa — com de onde vem cada número — para mandar pro seu
+              Um retrato enxuto do caixa, com a origem de cada número, para mandar pro seu
               contador no WhatsApp ou por e-mail.
             </Text>
           </>
@@ -248,7 +249,7 @@ export default function Relatorios() {
                 <View style={styles.recTopo}>
                   <Text style={styles.recTitulo}>{r.title}</Text>
                   <View style={[styles.recBadge, { borderColor: r.status === 'aberta' ? colors.alerta : colors.vivo }]}>
-                    <Text style={[styles.recBadgeTexto, { color: r.status === 'aberta' ? colors.alerta : colors.mata }]}>
+                    <Text style={[styles.recBadgeTexto, { color: r.status === 'aberta' ? colors.alerta : colors.texto }]}>
                       {r.status === 'aberta' ? 'Aberta' : 'Resolvida'}
                     </Text>
                   </View>
@@ -270,7 +271,7 @@ export default function Relatorios() {
             <Text style={styles.cartaoLinkTitulo}>Alertas e avisos</Text>
             <Text style={styles.cartaoLinkDesc}>Tudo que o Ivo já sinalizou, com data.</Text>
           </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.cinza} />
+          <Ionicons name="chevron-forward" size={20} color={colors.apoio} />
         </Pressable>
 
         {/* geradores de PDF (não desenham nada; emitem o documento ao tocar nos botões) */}
@@ -309,57 +310,57 @@ function Grafico({ pontos, unit }: { pontos: { asOf: string; value: number }[]; 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
-  scroll: { padding: 20, paddingBottom: 40 },
-  h1: { fontFamily: fonts.display, fontSize: 24, color: colors.tinta, letterSpacing: -0.5 },
-  sub: { fontFamily: fonts.corpo, fontSize: 14.5, color: colors.cinza, marginTop: 2 },
-  secao: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.tinta, marginTop: 24, marginBottom: 8 },
-  cartao: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 10 },
-  vazio: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.cinza },
+  safe: { flex: 1, backgroundColor: colors.fundo },
+  scroll: { padding: 20, paddingBottom: ESPACO_MENU },
+  h1: { fontFamily: fonts.display, fontSize: 24, color: colors.texto, letterSpacing: -0.5 },
+  sub: { fontFamily: fonts.corpo, fontSize: 14.5, color: colors.apoio, marginTop: 2 },
+  secao: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.texto, marginTop: 24, marginBottom: 8 },
+  cartao: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 10 },
+  vazio: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.apoio },
 
   selLinha: { flexGrow: 0 },
-  selChip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, marginRight: 7, backgroundColor: colors.papel },
-  selChipOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  selChipTexto: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
-  selChipTextoOn: { color: colors.mata, fontFamily: fonts.corpoMedio },
+  selChip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, marginRight: 7, backgroundColor: colors.fundo },
+  selChipOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  selChipTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
+  selChipTextoOn: { color: colors.texto, fontFamily: fonts.corpoMedio },
 
   periodos: { flexDirection: 'row', gap: 7 },
   periodoChip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
-  periodoChipOn: { borderColor: colors.mata, backgroundColor: colors.mata },
-  periodoTexto: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza },
-  periodoTextoOn: { color: colors.papel, fontFamily: fonts.corpoMedio },
+  periodoChipOn: { borderColor: colors.acao, backgroundColor: colors.acao },
+  periodoTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
+  periodoTextoOn: { color: colors.sobreAcao, fontFamily: fonts.corpoMedio },
 
   graficoTopo: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4 },
-  graficoLabel: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.tinta },
-  graficoAtual: { fontFamily: fonts.display, fontSize: 20, color: colors.mata, fontVariant: ['tabular-nums'] },
-  graficoNota: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza, fontStyle: 'italic' },
+  graficoLabel: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto },
+  graficoAtual: { fontFamily: fonts.display, fontSize: 20, color: colors.texto, fontVariant: ['tabular-nums'] },
+  graficoNota: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, fontStyle: 'italic' },
   graficoVazio: { height: 120, alignItems: 'center', justifyContent: 'center' },
-  graficoVazioTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
+  graficoVazioTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
-  docBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 15 },
-  docBtnTexto: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: '#FFFFFF' },
-  docBtnSec: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, paddingVertical: 14, marginTop: 14 },
-  docBtnSecTexto: { fontFamily: fonts.displayMedio, fontSize: 14.5, color: colors.mata },
-  docNota: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 19, color: colors.cinza, marginTop: 8 },
+  docBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 15 },
+  docBtnTexto: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: colors.sobreAcao },
+  docBtnSec: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, paddingVertical: 14, marginTop: 14 },
+  docBtnSecTexto: { fontFamily: fonts.displayMedio, fontSize: 14.5, color: colors.texto },
+  docNota: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.apoio, marginTop: 8 },
 
   notaLinha: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  nota: { fontFamily: fonts.display, fontSize: 34, color: colors.mata },
-  notaDe: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
-  devolutiva: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.tinta },
-  link: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.mata },
-  botao: { backgroundColor: colors.vivo, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: '#FFFFFF' },
+  nota: { fontFamily: fonts.display, fontSize: 34, color: colors.texto },
+  notaDe: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
+  devolutiva: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.texto },
+  link: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto },
+  botao: { backgroundColor: colors.acao, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.sobreAcao },
 
-  rec: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 14, gap: 6 },
+  rec: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 14, gap: 6 },
   recTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  recTitulo: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 14.5, color: colors.tinta },
+  recTitulo: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 14.5, color: colors.texto },
   recBadge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  recBadgeTexto: { fontFamily: fonts.corpoMedio, fontSize: 11 },
-  recAcao: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.cinza },
-  recData: { fontFamily: fonts.mono, fontSize: 10.5, letterSpacing: 0.3, color: colors.cinza },
+  recBadgeTexto: { fontFamily: fonts.corpoMedio, fontSize: 13 },
+  recAcao: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.apoio },
+  recData: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
 
-  cartaoLink: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16 },
-  cartaoLinkTitulo: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.tinta },
-  cartaoLinkDesc: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
+  cartaoLink: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16 },
+  cartaoLinkTitulo: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.texto },
+  cartaoLinkDesc: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
   pressionado: { opacity: 0.85 },
 });

@@ -3,6 +3,7 @@
     "main": "expo-router/entry",
     "version": "1.0.0",
     "dependencies": {
+        "@expo-google-fonts/besley": "0.4.1",
         "@expo-google-fonts/figtree": "^0.4.1",
         "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
         "@expo-google-fonts/josefin-sans": "^0.4.1",

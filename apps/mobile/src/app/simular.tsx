@@ -85,7 +85,7 @@ export default function Simular() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10} style={({ pressed }) => pressed && styles.pressionado}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.titulo}>Teste uma decisão</Text>
         <View style={{ width: 24 }} />
@@ -102,8 +102,8 @@ export default function Simular() {
         <ScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.selo}>SIMULAÇÃO · nada foi alterado de verdade</Text>
           <Text style={styles.intro}>
-            Toque nos ajustes e veja o que aconteceria com o seu caixa. É o mesmo motor que calcula
-            seus alertas — sem chute.
+            Toque nos ajustes e veja o que aconteceria com o seu caixa. É a mesma conta que gera
+            seus alertas, sem chute.
           </Text>
 
           <View style={styles.grafico}>
@@ -112,12 +112,12 @@ export default function Simular() {
             ) : real.length >= 2 ? (
               <SimLine real={real} sim={sim} realZeroIndex={realZero} simZeroIndex={simZero} />
             ) : carregando ? (
-              <ActivityIndicator color={colors.mata} />
+              <ActivityIndicator color={colors.texto} />
             ) : (
               <Text style={styles.erroTexto}>Sem projeção para simular ainda.</Text>
             )}
             {carregando && real.length >= 2 && (
-              <ActivityIndicator color={colors.mata} style={styles.spinnerCanto} />
+              <ActivityIndicator color={colors.texto} style={styles.spinnerCanto} />
             )}
           </View>
 
@@ -170,20 +170,20 @@ export default function Simular() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  titulo: { fontFamily: fonts.display, fontSize: 18, color: colors.tinta, letterSpacing: -0.3 },
+  titulo: { fontFamily: fonts.display, fontSize: 18, color: colors.texto, letterSpacing: -0.3 },
   pressionado: { opacity: 0.7 },
 
   vazio: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.apoio, textAlign: 'center' },
 
   scroll: { padding: 16, gap: space.item },
-  selo: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 1, color: colors.alertaTexto },
-  intro: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.cinza },
+  selo: { fontFamily: fonts.mono, fontSize: 13, color: colors.alerta },
+  intro: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.apoio },
 
   grafico: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 16,
@@ -192,21 +192,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   spinnerCanto: { position: 'absolute', top: 12, right: 12 },
-  erroTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza, textAlign: 'center' },
+  erroTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, textAlign: 'center' },
 
   legendas: { gap: space.tight },
   legItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tra: { width: 18, height: 3, borderRadius: 2 },
-  traSim: { backgroundColor: colors.mata },
-  legTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.tinta },
+  traSim: { backgroundColor: colors.texto },
+  legTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.texto },
 
-  secao: { fontFamily: fonts.display, fontSize: 15, color: colors.tinta, marginTop: space.group },
+  secao: { fontFamily: fonts.display, fontSize: 15, color: colors.texto, marginTop: space.group },
   chips: { gap: space.tight },
-  chip: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  chipOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.tinta },
-  chipTextoOn: { color: colors.okEscuro },
+  chip: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  chipOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.texto },
+  chipTextoOn: { color: colors.vivo },
 
   limpar: { alignSelf: 'center', paddingVertical: space.item, marginTop: space.tight },
-  limparTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.mata, textDecorationLine: 'underline' },
+  limparTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto, textDecorationLine: 'underline' },
 });

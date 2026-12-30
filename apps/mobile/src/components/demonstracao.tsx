@@ -48,18 +48,18 @@ export function Demonstracao({ segmento }: { segmento?: string | null }) {
     <View style={styles.wrap}>
       <Text style={styles.titulo}>É assim que o Ivo fala com você</Text>
       <Text style={styles.corpo}>
-        Abaixo, o retrato de {referencia}. Os números são de exemplo — quando os seus arquivos
+        Abaixo, o retrato de {referencia}. Os números são de exemplo. Quando os seus arquivos
         entrarem, esta mesma tela passa a mostrar o seu caixa.
       </Text>
 
       <View style={styles.selo}>
-        <Ionicons name="eye-outline" size={14} color={colors.alertaTexto} />
-        <Text style={styles.seloTexto}>EXEMPLO · NÃO SÃO OS SEUS NÚMEROS</Text>
+        <Ionicons name="eye-outline" size={14} color={colors.alerta} />
+        <Text style={styles.seloTexto}>Exemplo, não são os seus números</Text>
       </View>
 
       {/* caixa projetado — o número principal do produto */}
       <Animated.View entering={FadeInDown.duration(220)} style={styles.cartaoCaixa}>
-        <Text style={styles.cartaoRotulo}>CAIXA PROJETADO · 30 DIAS</Text>
+        <Text style={styles.cartaoRotulo}>Caixa daqui a 30 dias</Text>
         <Text style={styles.cartaoValor}>{trintaDias != null ? brl(trintaDias) : '·'}</Text>
         {caixaHoje != null && d.snapshot?.asOf ? (
           <Text style={styles.cartaoBase}>
@@ -71,7 +71,7 @@ export function Demonstracao({ segmento }: { segmento?: string | null }) {
 
       {/* faturamento do mês */}
       <Animated.View entering={FadeInDown.duration(220).delay(60)} style={styles.cartao}>
-        <Text style={styles.rotulo}>FATUROU NO MÊS</Text>
+        <Text style={styles.rotulo}>Faturou no mês</Text>
         <View style={styles.linhaValor}>
           <Text style={styles.valor}>{receita != null ? brl(receita) : '·'}</Text>
           {variacao != null ? (
@@ -79,9 +79,9 @@ export function Demonstracao({ segmento }: { segmento?: string | null }) {
               <Ionicons
                 name={variacao >= 0 ? 'arrow-up' : 'arrow-down'}
                 size={13}
-                color={variacao >= 0 ? colors.okEscuro : colors.alertaTexto}
+                color={variacao >= 0 ? colors.vivo : colors.alerta}
               />
-              <Text style={[styles.tendenciaTexto, { color: variacao >= 0 ? colors.okEscuro : colors.alertaTexto }]}>
+              <Text style={[styles.tendenciaTexto, { color: variacao >= 0 ? colors.vivo : colors.alerta }]}>
                 {Math.abs(variacao)}% vs. mês anterior
               </Text>
             </View>
@@ -93,7 +93,7 @@ export function Demonstracao({ segmento }: { segmento?: string | null }) {
       {alerta ? (
         <Animated.View entering={FadeInDown.duration(220).delay(120)} style={styles.cartaoAviso}>
           <View style={styles.avisoTopo}>
-            <Ionicons name="alert-circle" size={18} color={colors.alertaTexto} />
+            <Ionicons name="alert-circle" size={18} color={colors.alerta} />
             <Text style={styles.avisoTitulo}>{alerta.textTitle}</Text>
           </View>
           <Text style={styles.avisoCorpo}>{alerta.textBody}</Text>
@@ -110,8 +110,8 @@ export function Demonstracao({ segmento }: { segmento?: string | null }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space.item },
-  titulo: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.tinta, letterSpacing: -0.5 },
-  corpo: { fontFamily: fonts.corpo, fontSize: 15.5, lineHeight: 23, color: colors.cinza },
+  titulo: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.texto, letterSpacing: -0.5 },
+  corpo: { fontFamily: fonts.corpo, fontSize: 15.5, lineHeight: 23, color: colors.apoio },
 
   selo: {
     flexDirection: 'row',
@@ -125,34 +125,32 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     marginTop: space.tight,
   },
-  seloTexto: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 0.8, color: colors.alertaTexto },
+  seloTexto: { fontFamily: fonts.mono, fontSize: 13, color: colors.alerta },
 
-  cartaoCaixa: { backgroundColor: colors.mata, borderRadius: 18, padding: 20, gap: 4, marginTop: space.tight },
-  cartaoRotulo: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.4, color: colors.rotuloSobreMata },
-  cartaoValor: { fontFamily: fonts.displayBlack, fontSize: 38, color: colors.branco, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
-  cartaoBase: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.rotuloSobreMata },
-  cartaoDiag: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.vivoSobreEscuro, marginTop: 6 },
+  cartaoCaixa: { backgroundColor: colors.superficie, borderRadius: 18, padding: 20, gap: 4, marginTop: space.tight },
+  cartaoRotulo: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
+  cartaoValor: { fontFamily: fonts.displayBlack, fontSize: 38, color: colors.texto, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
+  cartaoBase: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.apoio },
+  cartaoDiag: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.vivo, marginTop: 6 },
 
-  cartao: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 4 },
-  rotulo: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.2, color: colors.cinza },
+  cartao: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 4 },
+  rotulo: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
   linhaValor: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  valor: { fontFamily: fonts.display, fontSize: 24, color: colors.tinta, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  valor: { fontFamily: fonts.display, fontSize: 24, color: colors.texto, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
   tendencia: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  tendenciaTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5 },
+  tendenciaTexto: { fontFamily: fonts.corpoMedio, fontSize: 13 },
 
   cartaoAviso: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.alerta,
     borderRadius: 14,
     padding: 16,
     gap: 6,
   },
   avisoTopo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avisoTitulo: { flex: 1, fontFamily: fonts.corpoForte, fontSize: 15, color: colors.tinta },
-  avisoCorpo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.cinza },
+  avisoTitulo: { flex: 1, fontFamily: fonts.corpoForte, fontSize: 15, color: colors.texto },
+  avisoCorpo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.apoio },
 
-  rodape: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.cinza, marginTop: space.tight },
+  rodape: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.apoio, marginTop: space.tight },
 });

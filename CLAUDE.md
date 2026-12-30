@@ -218,26 +218,25 @@ canônicos em `packages/tokens/brand/`. Fonte única de verdade:
 `packages/tokens/design-system.html`. App e site derivam dali; nunca escreva hex
 cru na UI, use o nome semântico.
 
-Cores: letras `#37373F` (texto principal, wordmark, superfície escura) ·
-acento `#0F7A69` (verde do check sobre fundo CLARO: ação principal, positivo) ·
-acento claro `#3FBFA6` (verde sobre fundo ESCURO; nunca texto em fundo claro) ·
-descritor `#838993` (secundário) · papel `#F5F4F2` (fundo) · tinta `#2A2A31`
-(texto) · linha `#E0DEDA` · alerta `#E39A26` (texto sobre claro: `#8A5A0B`) ·
-crítico `#D8503F` (texto pequeno sobre claro: `#B23A2B`)
+Desde 29/12/2026 o app é ESCURO. Cores: fundo `#17171B` · superfície `#212127`
+e `#2D2D34` · texto e ação principal `#F5F4F2` · apoio `#A9ADB6` · linha
+`#3A3A43` · verde `#3FBFA6` · alerta `#EBA83A` · crítico `#EC6A57` (em texto:
+`#FF9C8A`). O PDF impresso segue claro (`coresImpressao` em `theme.ts`). O board
+`design-system.html` ainda mostra a paleta clara anterior; vale o `DESIGN.md`.
 
+**"Seu Ivo" é "o Ivo que é seu", não um senhor.** O rosto dele (óculos,
+sobrancelha, meio sorriso) não tem bigode nem idade. O menu do app é uma cápsula
+flutuante com cinco áreas de interesse, e não mais que cinco.
 O verde é acento e sinal, nunca decoração: se não está sinalizando nada, use
 cinza. O crítico só aparece em risco real de caixa. Vermelho abundante vira
 ruído. As cores de severidade são função (o dono precisa distinguir "tudo bem"
 de "seu caixa zera" num relance), não estética — não remover em nome da
 sobriedade.
 
-Fontes: a definitiva da marca é a **Objektiv VF** (ainda não licenciada).
-Substituta provisória: **Manrope** (títulos e wordmark) · Figtree (corpo) ·
-IBM Plex Mono (só uso interno/dev). A troca para a Objektiv VF é UMA linha em
-`packages/tokens/src/index.ts` (`font.display`) + o espelho em
+Fontes: **Besley** (títulos e números) · **Figtree** (corpo), as duas abertas.
+A troca é em `packages/tokens/src/index.ts` (`font`) + o espelho em
 `apps/mobile/src/theme.ts`. Números com `tabular-nums`. Nunca usar travessão
 em texto visível.
-
 ## Voz do produto
 
 Fala com o dono do negócio, não com um CFO. "Você está recebendo 46 dias

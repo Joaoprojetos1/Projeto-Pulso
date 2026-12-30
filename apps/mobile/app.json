@@ -6,13 +6,13 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pulso",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F5F4F2",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#17171B",
     "android": {
       "package": "com.vetorfinancas.pulso",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#37373F",
+        "backgroundColor": "#17171B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -31,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#37373F",
+          "backgroundColor": "#17171B",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 220
         }

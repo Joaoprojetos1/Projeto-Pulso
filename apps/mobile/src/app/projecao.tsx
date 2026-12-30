@@ -44,7 +44,7 @@ export default function Projecao() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Projeção do caixa</Text>
         <View style={{ width: 24 }} />
@@ -52,7 +52,7 @@ export default function Projecao() {
 
       <ScrollView contentContainerStyle={styles.conteudo}>
         <View style={styles.cartao}>
-          <Text style={styles.rotulo}>CAIXA PROJETADO · 30 DIAS</Text>
+          <Text style={styles.rotulo}>Caixa daqui a 30 dias</Text>
           <Text style={styles.valor}>{p30 ? brlInteiro(p30.projectedCents) : '·'}</Text>
           <Text style={styles.detalhe}>
             {saldoHoje === null
@@ -66,7 +66,7 @@ export default function Projecao() {
             zeroInDays={zeroInDays}
             zeroOn={zeroOn}
             saudavel={saudavel}
-            cor={saudavel ? colors.vivoSobreEscuro : '#F0A196'}
+            cor={saudavel ? colors.vivo : colors.criticoTexto}
           />
         </View>
 
@@ -76,7 +76,7 @@ export default function Projecao() {
           </View>
         ) : (
           <Text style={styles.semDados}>
-            Ainda não dá para abrir a composição: falta o saldo do caixa para o motor projetar.
+            Ainda não dá para abrir a composição: falta o saldo do caixa para o Ivo projetar.
           </Text>
         )}
 
@@ -90,7 +90,7 @@ export default function Projecao() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -98,26 +98,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.tinta },
+  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.texto },
   conteudo: { padding: 16, gap: space.item, paddingBottom: space.block },
-  cartao: { backgroundColor: colors.mata, borderRadius: 20, padding: 18, gap: 4 },
-  rotulo: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.4, color: colors.rotuloSobreMata },
+  cartao: { backgroundColor: colors.superficie, borderRadius: 20, padding: 18, gap: 4 },
+  rotulo: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
   valor: {
     fontFamily: fonts.displayBlack,
     fontSize: 32,
-    color: colors.papel,
+    color: colors.texto,
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
-  detalhe: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.papelSobreMata, marginBottom: 4 },
+  detalhe: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.apoio, marginBottom: 4 },
   folha: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 18,
     padding: 18,
     marginTop: space.tight,
   },
-  semDados: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.cinza, marginTop: space.item },
-  dica: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.cinza, textAlign: 'center', marginTop: space.tight },
+  semDados: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.apoio, marginTop: space.item },
+  dica: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.apoio, textAlign: 'center', marginTop: space.tight },
 });

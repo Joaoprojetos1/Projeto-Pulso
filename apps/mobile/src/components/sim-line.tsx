@@ -69,14 +69,14 @@ export function SimLine({
           <Polyline
             points={coords(sim)}
             fill="none"
-            stroke={colors.mata}
+            stroke={colors.texto}
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray="6 5"
           />
           {simZeroIndex != null && (
-            <Circle cx={x(simZeroIndex)} cy={y(sim[simZeroIndex] ?? 0)} r={4} fill={colors.mata} />
+            <Circle cx={x(simZeroIndex)} cy={y(sim[simZeroIndex] ?? 0)} r={4} fill={colors.texto} />
           )}
         </>
       )}

@@ -33,6 +33,7 @@ import {
 import { textoParaCents } from '@/components/money-input';
 import { toqueSucesso } from '@/lib/haptic';
 import { brl, dataBR, hojeISO } from '@/lib/format';
+import { ESPACO_MENU } from '@/components/menu-flutuante';
 import { usePulso } from '@/lib/pulso-context';
 import { colors, fonts, space } from '@/theme';
 
@@ -100,9 +101,9 @@ const rotuloStatus: Record<ContaJson['status'], string> = {
   realizada: 'Aconteceu',
 };
 const corStatus: Record<ContaJson['status'], string> = {
-  prevista: colors.cinza,
+  prevista: colors.apoio,
   vencida: colors.alerta,
-  realizada: colors.okEscuro,
+  realizada: colors.vivo,
 };
 
 export default function Contas() {
@@ -137,7 +138,7 @@ export default function Contas() {
       <SafeAreaView style={styles.safe} edges={['top']}>
         <Text style={styles.tituloSozinho}>Contas</Text>
         <View style={styles.vazio}>
-          <Ionicons name="receipt-outline" size={30} color={colors.cinza} />
+          <Ionicons name="receipt-outline" size={30} color={colors.apoio} />
           <Text style={styles.vazioTexto}>
             O cadastro de contas fica guardado na sua conta. Entre ou crie a sua para começar a
             planejar o que tem a receber e a pagar.
@@ -152,7 +153,7 @@ export default function Contas() {
       <View style={styles.cabecalho}>
         <Text style={styles.titulo}>Contas</Text>
         <View style={styles.previsaoTag}>
-          <Text style={styles.previsaoTagTexto}>PLANEJAMENTO · PREVISÃO</Text>
+          <Text style={styles.previsaoTagTexto}>Planejamento, é previsão</Text>
         </View>
       </View>
 
@@ -188,7 +189,7 @@ export default function Contas() {
             style={({ pressed }) => [styles.novo, pressed && styles.pressionado]}
             onPress={() => setMostrarForm(true)}
           >
-            <Ionicons name="add" size={18} color={colors.papel} />
+            <Ionicons name="add" size={18} color={colors.sobreAcao} />
             <Text style={styles.novoTexto}>
               Nova conta {visao === 'receivable' ? 'a receber' : 'a pagar'}
             </Text>
@@ -291,7 +292,7 @@ function ContaCard({
             disabled={ocupado}
           >
             {ocupado ? (
-              <ActivityIndicator color={colors.papel} size="small" />
+              <ActivityIndicator color={colors.sobreAcao} size="small" />
             ) : (
               <Text style={styles.confirmarTexto}>
                 {conta.kind === 'receivable' ? 'Confirmar que recebi' : 'Confirmar que paguei'}
@@ -299,10 +300,10 @@ function ContaCard({
             )}
           </Pressable>
           <Pressable onPress={() => onEditar(conta)} hitSlop={8} disabled={ocupado} style={styles.excluir}>
-            <Ionicons name="pencil-outline" size={18} color={colors.cinza} />
+            <Ionicons name="pencil-outline" size={18} color={colors.apoio} />
           </Pressable>
           <Pressable onPress={excluir} hitSlop={8} disabled={ocupado} style={styles.excluir}>
-            <Ionicons name="trash-outline" size={18} color={colors.cinza} />
+            <Ionicons name="trash-outline" size={18} color={colors.apoio} />
           </Pressable>
         </View>
       )}
@@ -376,26 +377,26 @@ function ContaForm({
           : `Nova conta ${visao === 'receivable' ? 'a receber' : 'a pagar'}`}
       </Text>
 
-      <Text style={styles.label}>VALOR (R$)</Text>
+      <Text style={styles.label}>Valor (R$)</Text>
       <TextInput
         style={styles.input}
         value={valor}
         onChangeText={setValor}
         placeholder="0,00"
-        placeholderTextColor={colors.cinza}
+        placeholderTextColor={colors.apoio}
         keyboardType="decimal-pad"
       />
 
-      <Text style={styles.label}>{visao === 'receivable' ? 'CLIENTE' : 'FORNECEDOR'}</Text>
+      <Text style={styles.label}>{visao === 'receivable' ? 'Cliente' : 'Fornecedor'}</Text>
       <TextInput
         style={styles.input}
         value={quem}
         onChangeText={setQuem}
         placeholder={visao === 'receivable' ? 'Ex.: Cliente Silva' : 'Ex.: Distribuidora Alfa'}
-        placeholderTextColor={colors.cinza}
+        placeholderTextColor={colors.apoio}
       />
 
-      <Text style={styles.label}>CATEGORIA</Text>
+      <Text style={styles.label}>Categoria</Text>
       <View style={styles.chipsLinha}>
         {CATEGORIAS[visao].map((cat) => (
           <Pressable
@@ -408,7 +409,7 @@ function ContaForm({
         ))}
       </View>
 
-      <Text style={styles.label}>DATA PREVISTA</Text>
+      <Text style={styles.label}>Data prevista</Text>
       <View style={styles.chipsLinha}>
         {PRAZOS.map((p) => (
           <Pressable
@@ -427,19 +428,19 @@ function ContaForm({
         value={dataManual}
         onChangeText={(t) => setDataManual(mascaraData(t))}
         placeholder="ou digite uma data: DD/MM/AAAA"
-        placeholderTextColor={colors.cinza}
+        placeholderTextColor={colors.apoio}
         keyboardType="number-pad"
         maxLength={10}
       />
       <Text style={styles.dataEscolhida}>
-        {dataManualInvalida ? 'Data inválida — use DD/MM/AAAA' : `Data prevista: ${dataBR(dueOn)}`}
+        {dataManualInvalida ? 'Data inválida. Use DD/MM/AAAA' : `Data prevista: ${dataBR(dueOn)}`}
       </Text>
 
       <Pressable style={styles.natureza} onPress={() => setRecorrente((v) => !v)}>
         <Ionicons
           name={recorrente ? 'checkbox' : 'square-outline'}
           size={20}
-          color={recorrente ? colors.vivo : colors.cinza}
+          color={recorrente ? colors.vivo : colors.apoio}
         />
         <Text style={styles.naturezaTexto}>
           Repete todo mês (recorrente). Ex.: aluguel, folha
@@ -458,7 +459,7 @@ function ContaForm({
           style={({ pressed }) => [styles.salvar, (pressed || !pode) && styles.pressionado]}
         >
           {salvando ? (
-            <ActivityIndicator color={colors.papel} size="small" />
+            <ActivityIndicator color={colors.sobreAcao} size="small" />
           ) : (
             <Text style={styles.salvarTexto}>{editando ? 'Salvar alterações' : 'Salvar previsão'}</Text>
           )}
@@ -469,7 +470,7 @@ function ContaForm({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   cabecalho: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -480,24 +481,24 @@ const styles = StyleSheet.create({
   titulo: {
     fontFamily: fonts.display,
     fontSize: 19,
-    color: colors.tinta,
+    color: colors.texto,
     letterSpacing: -0.3,
   },
   tituloSozinho: {
     fontFamily: fonts.display,
     fontSize: 19,
-    color: colors.tinta,
+    color: colors.texto,
     letterSpacing: -0.3,
     paddingHorizontal: 18,
     paddingTop: 12,
   },
   previsaoTag: {
-    backgroundColor: '#FDF3E3',
+    backgroundColor: colors.alertaFundo,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  previsaoTagTexto: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1, color: colors.alertaTexto },
+  previsaoTagTexto: { fontFamily: fonts.mono, fontSize: 13, color: colors.alerta },
 
   abas: { flexDirection: 'row', gap: space.tight, paddingHorizontal: 16, paddingVertical: space.item },
   aba: {
@@ -507,33 +508,33 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
   },
-  abaAtiva: { backgroundColor: colors.mata, borderColor: colors.mata },
-  abaTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.cinza },
-  abaTextoAtivo: { color: colors.papel },
+  abaAtiva: { backgroundColor: colors.acao, borderColor: colors.acao },
+  abaTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
+  abaTextoAtivo: { color: colors.sobreAcao },
 
-  lista: { paddingHorizontal: 16, paddingBottom: space.section, gap: space.item },
+  lista: { paddingHorizontal: 16, paddingBottom: ESPACO_MENU, gap: space.item },
 
   novo: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.mata,
+    backgroundColor: colors.acao,
     borderRadius: 14,
     paddingVertical: 13,
   },
-  novoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.papel },
+  novoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.sobreAcao },
   pressionado: { opacity: 0.85 },
 
   vazio: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.group, paddingHorizontal: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.apoio, textAlign: 'center' },
   semContas: {
     fontFamily: fonts.corpo,
     fontSize: 13.5,
     lineHeight: 20,
-    color: colors.cinza,
+    color: colors.apoio,
     textAlign: 'center',
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -541,7 +542,7 @@ const styles = StyleSheet.create({
   erro: { fontFamily: fonts.corpo, fontSize: 13, color: colors.criticoTexto, textAlign: 'center' },
 
   card: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 14,
@@ -552,36 +553,36 @@ const styles = StyleSheet.create({
   cardValor: {
     fontFamily: fonts.display,
     fontSize: 20,
-    color: colors.tinta,
+    color: colors.texto,
     fontVariant: ['tabular-nums'],
   },
   chipStatus: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  chipStatusTexto: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 0.6 },
-  cardQuem: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.tinta },
-  cardDetalhe: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
+  chipStatusTexto: { fontFamily: fonts.mono, fontSize: 13 },
+  cardQuem: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.texto },
+  cardDetalhe: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
   cardAcoes: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.tight },
   confirmar: {
     flex: 1,
-    backgroundColor: colors.vivo,
+    backgroundColor: colors.acao,
     borderRadius: 12,
     paddingVertical: 11,
     alignItems: 'center',
   },
-  confirmarTexto: { fontFamily: fonts.displayMedio, fontSize: 14, color: '#FFFFFF' },
+  confirmarTexto: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.sobreAcao },
   excluir: { padding: 8 },
 
   form: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 16,
     padding: 16,
     gap: space.tight,
   },
-  formTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.tinta, marginBottom: space.tight },
-  label: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, color: colors.cinza, marginTop: space.tight },
+  formTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.texto, marginBottom: space.tight },
+  label: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, marginTop: space.tight },
   input: {
-    backgroundColor: colors.papel,
+    backgroundColor: colors.fundo,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 12,
@@ -589,7 +590,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontFamily: fonts.corpo,
     fontSize: 16,
-    color: colors.tinta,
+    color: colors.texto,
   },
   inputErro: { borderColor: colors.critico },
   chipsLinha: { flexDirection: 'row', flexWrap: 'wrap', gap: space.tight, marginTop: space.tight },
@@ -599,23 +600,23 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    backgroundColor: colors.papel,
+    backgroundColor: colors.fundo,
   },
-  chipAtivo: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.cinza },
-  chipTextoAtivo: { color: colors.okEscuro },
-  dataEscolhida: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: space.tight },
+  chipAtivo: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio },
+  chipTextoAtivo: { color: colors.vivo },
+  dataEscolhida: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: space.tight },
   natureza: { flexDirection: 'row', alignItems: 'center', gap: space.tight, marginTop: space.item },
-  naturezaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, color: colors.tinta },
+  naturezaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, color: colors.texto },
   formAcoes: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.item, marginTop: space.group },
   cancelar: { paddingVertical: 10, paddingHorizontal: 12 },
-  cancelarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.cinza },
+  cancelarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
   salvar: {
-    backgroundColor: colors.mata,
+    backgroundColor: colors.acao,
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 20,
     alignItems: 'center',
   },
-  salvarTexto: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.papel },
+  salvarTexto: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.sobreAcao },
 });

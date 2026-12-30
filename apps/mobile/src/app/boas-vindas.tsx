@@ -28,8 +28,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Heartbeat } from '@/components/heartbeat';
 import { PulsoLogo } from '@/components/logo';
+import { Rosto } from '@/components/rosto';
 import { authForgotPassword, authResetPassword, AuthError } from '@/lib/api';
 import { usePulso } from '@/lib/pulso-context';
 import { colors, fonts, space } from '@/theme';
@@ -179,8 +179,8 @@ export default function Login() {
   if (restaurando) {
     return (
       <SafeAreaView style={[styles.safe, styles.centro]}>
-        <PulsoLogo size={40} color={colors.papel} />
-        <ActivityIndicator color={colors.papel} style={{ marginTop: 20 }} />
+        <PulsoLogo size={40} color={colors.texto} />
+        <ActivityIndicator color={colors.texto} style={{ marginTop: 20 }} />
       </SafeAreaView>
     );
   }
@@ -196,7 +196,7 @@ export default function Login() {
     setErrosCampo((e) => {
       const n = { ...e };
       if (campo === 'negocio') n.negocio = cad && negocio.trim().length === 0 ? 'Informe o nome do seu negócio.' : undefined;
-      if (campo === 'telefone') n.telefone = cad && telefone.length > 0 && !telefoneValido(telefone) ? 'WhatsApp incompleto — use DDD e número.' : undefined;
+      if (campo === 'telefone') n.telefone = cad && telefone.length > 0 && !telefoneValido(telefone) ? 'WhatsApp incompleto. Use DDD e número.' : undefined;
       if (campo === 'email') n.email = email.length > 0 && !emailValido(email) ? 'E-mail inválido. Confira o endereço.' : undefined;
       if (campo === 'senha') n.senha = cad && senha.length > 0 && senha.length < 8 ? 'A senha precisa ter ao menos 8 caracteres.' : undefined;
       return n;
@@ -210,7 +210,7 @@ export default function Login() {
     const errs: ErrosCampo = {};
     if (cad) {
       if (negocio.trim().length === 0) errs.negocio = 'Informe o nome do seu negócio.';
-      if (!telefoneValido(telefone)) errs.telefone = 'WhatsApp incompleto — use DDD e número.';
+      if (!telefoneValido(telefone)) errs.telefone = 'WhatsApp incompleto. Use DDD e número.';
     }
     if (!emailValido(email)) errs.email = 'E-mail inválido. Confira o endereço.';
     if (cad && senha.length < 8) errs.senha = 'A senha precisa ter ao menos 8 caracteres.';
@@ -260,18 +260,19 @@ export default function Login() {
             exiting={SlideOutLeft.duration(200)}
             style={styles.boasVindas}
           >
+            <PulsoLogo size={22} />
             <View style={styles.bvHero}>
-              <PulsoLogo size={54} color={colors.papel} />
-              <Heartbeat color={colors.vivoSobreEscuro} width={96} height={30} />
+              <View style={styles.bvRosto}>
+                <Rosto size={196} />
+              </View>
               <Text style={styles.bvClaim}>Saiba antes do caixa apertar.</Text>
               <Text style={styles.bvSub}>
-                O Ivo confere o dinheiro do seu negócio e te avisa, em português claro, quando o
-                caixa vai apertar.
+                O Ivo confere o dinheiro do seu negócio e avisa, em português claro.
               </Text>
             </View>
             <View style={styles.bvBotoes}>
               <Pressable
-                style={({ pressed }) => [styles.botao, pressed && styles.pressionado]}
+                style={({ pressed }) => [styles.botao, { marginTop: 0 }, pressed && styles.pressionado]}
                 onPress={() => irPara('cadastrar')}
               >
                 <Text style={styles.botaoTexto}>Criar conta</Text>
@@ -286,7 +287,6 @@ export default function Login() {
                 style={({ pressed }) => [styles.demoDestaque, pressed && styles.pressionado]}
                 onPress={verDemonstracao}
               >
-                <Heartbeat color={colors.vivoSobreEscuro} width={22} height={12} />
                 <Text style={styles.demoDestaqueTexto}>Ver o Ivo funcionando</Text>
               </Pressable>
             </View>
@@ -310,13 +310,12 @@ export default function Login() {
         >
         <View style={styles.hero}>
           <Pressable onPress={() => irPara('boas-vindas')} hitSlop={8} style={styles.voltarInicio}>
-            <Ionicons name="chevron-back" size={20} color={colors.papelSobreMata} />
+            <Ionicons name="chevron-back" size={20} color={colors.apoio} />
             <Text style={styles.voltarInicioTexto}>Início</Text>
           </Pressable>
-          <PulsoLogo size={44} color={colors.papel} />
+          <Rosto size={92} humor="calmo" />
           <Text style={styles.claim}>
-            O conselheiro do seu negócio. O Ivo avisa <Text style={styles.claimForte}>antes</Text>{' '}
-            do caixa acabar.
+            O conselheiro do seu negócio. O Ivo avisa <Text style={styles.claimForte}>antes</Text> do caixa acabar.
           </Text>
         </View>
 
@@ -327,18 +326,18 @@ export default function Login() {
             <>
               {cadastrando && (
                 <>
-                  <Text style={styles.label}>NOME DO SEU NEGÓCIO</Text>
+                  <Text style={styles.label}>Nome do seu negócio</Text>
                   <TextInput
                     style={[styles.input, errosCampo.negocio ? styles.inputErro : null]}
                     value={negocio}
                     onChangeText={(v) => { setNegocio(v); if (errosCampo.negocio) setErrosCampo((e) => ({ ...e, negocio: undefined })); }}
                     onBlur={() => validarCampo('negocio')}
                     placeholder="Ex.: Loja Aurora"
-                    placeholderTextColor={colors.cinza}
+                    placeholderTextColor={colors.apoio}
                   />
                   {errosCampo.negocio ? <Text style={styles.erroCampo}>{errosCampo.negocio}</Text> : null}
 
-                  <Text style={styles.label}>WHATSAPP</Text>
+                  <Text style={styles.label}>WhatsApp</Text>
                   <TextInput
                     style={[styles.input, errosCampo.telefone ? styles.inputErro : null]}
                     value={telefone}
@@ -346,7 +345,7 @@ export default function Login() {
                     onFocus={rolarAteCampo}
                     onBlur={() => validarCampo('telefone')}
                     placeholder="(11) 91234-5678"
-                    placeholderTextColor={colors.cinza}
+                    placeholderTextColor={colors.apoio}
                     keyboardType="phone-pad"
                     maxLength={16}
                     textContentType="telephoneNumber"
@@ -355,14 +354,14 @@ export default function Login() {
                 </>
               )}
 
-              <Text style={styles.label}>E-MAIL</Text>
+              <Text style={styles.label}>E-mail</Text>
               <TextInput
                 style={[styles.input, errosCampo.email ? styles.inputErro : null]}
                 value={email}
                 onChangeText={(v) => { setEmail(v); if (errosCampo.email) setErrosCampo((e) => ({ ...e, email: undefined })); }}
                 onBlur={() => validarCampo('email')}
                 placeholder="voce@suaempresa.com.br"
-                placeholderTextColor={colors.cinza}
+                placeholderTextColor={colors.apoio}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
@@ -371,7 +370,7 @@ export default function Login() {
               />
               {errosCampo.email ? <Text style={styles.erroCampo}>{errosCampo.email}</Text> : null}
 
-              <Text style={styles.label}>SENHA</Text>
+              <Text style={styles.label}>Senha</Text>
               <View style={[styles.senhaLinha, errosCampo.senha ? styles.inputErro : null]}>
                 <TextInput
                   style={styles.senhaInput}
@@ -380,7 +379,7 @@ export default function Login() {
                   onFocus={rolarAteCampo}
                   onBlur={() => validarCampo('senha')}
                   placeholder={cadastrando ? 'Crie uma senha (mín. 8 caracteres)' : '••••••••'}
-                  placeholderTextColor={colors.cinza}
+                  placeholderTextColor={colors.apoio}
                   secureTextEntry={!mostrarSenha}
                   autoCapitalize="none"
                   autoComplete={cadastrando ? 'new-password' : 'current-password'}
@@ -395,7 +394,7 @@ export default function Login() {
                   <Ionicons
                     name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
                     size={20}
-                    color={colors.cinza}
+                    color={colors.apoio}
                   />
                 </Pressable>
               </View>
@@ -408,7 +407,7 @@ export default function Login() {
               >
                 {carregando ? (
                   <View style={styles.carregandoLinha}>
-                    <ActivityIndicator color={colors.mata} />
+                    <ActivityIndicator color={colors.sobreAcao} />
                     <Text style={styles.botaoTexto}>{cadastrando ? 'Criando…' : 'Entrando…'}</Text>
                   </View>
                 ) : (
@@ -452,13 +451,13 @@ export default function Login() {
               <Text style={styles.instrucao}>
                 Digite seu e-mail e enviaremos um código para você criar uma senha nova.
               </Text>
-              <Text style={styles.label}>E-MAIL</Text>
+              <Text style={styles.label}>E-mail</Text>
               <TextInput
                 style={styles.input}
                 value={email}
                 onChangeText={setEmail}
                 placeholder="voce@suaempresa.com.br"
-                placeholderTextColor={colors.cinza}
+                placeholderTextColor={colors.apoio}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
@@ -482,23 +481,23 @@ export default function Login() {
               <Text style={styles.instrucao}>
                 Cole o código que enviamos no seu e-mail e escolha a nova senha.
               </Text>
-              <Text style={styles.label}>CÓDIGO DO E-MAIL</Text>
+              <Text style={styles.label}>Código do e-mail</Text>
               <TextInput
                 style={styles.input}
                 value={codigo}
                 onChangeText={setCodigo}
                 placeholder="cole o código aqui"
-                placeholderTextColor={colors.cinza}
+                placeholderTextColor={colors.apoio}
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <Text style={styles.label}>NOVA SENHA</Text>
+              <Text style={styles.label}>Nova senha</Text>
               <TextInput
                 style={styles.input}
                 value={senha}
                 onChangeText={setSenha}
                 placeholder="mín. 8 caracteres"
-                placeholderTextColor={colors.cinza}
+                placeholderTextColor={colors.apoio}
                 secureTextEntry
               />
               <Pressable
@@ -524,29 +523,30 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.mata },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   centro: { justifyContent: 'center', alignItems: 'center' },
   wrap: { flex: 1 },
   // flexGrow:1 deixa o herói ocupar o espaço quando sobra, mas permite ROLAR
   // até os campos quando o teclado sobe (A1 — teclado não cobre a digitação).
-  scrollConteudo: { flexGrow: 1, paddingBottom: 24 },
+  scrollConteudo: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center' },
   authWrap: { flexGrow: 1 },
   // ---- tela de boas-vindas (porta de entrada, 3 caminhos) ----
   boasVindas: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingTop: 44, paddingBottom: 24, gap: 24, minHeight: 560 },
   bvHero: { flex: 1, justifyContent: 'center', alignItems: 'flex-start', gap: 16 },
-  bvClaim: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.papel, letterSpacing: -0.6 },
-  bvSub: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.papelSobreMata, maxWidth: '94%' },
+  bvRosto: { marginLeft: -4, marginBottom: 18 },
+  bvClaim: { fontFamily: fonts.display, fontSize: 36, lineHeight: 43, color: colors.texto, letterSpacing: -0.6 },
+  bvSub: { fontFamily: fonts.corpo, fontSize: 17, lineHeight: 25, color: colors.apoio, maxWidth: '94%' },
   bvBotoes: { gap: 10 },
-  botaoLinha: { borderWidth: 1.5, borderColor: 'rgba(245,244,242,0.35)', borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
-  botaoLinhaTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.papel },
+  botaoLinha: { borderWidth: 1, borderColor: colors.apoio, borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
+  botaoLinhaTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
   demoDestaque: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12 },
-  demoDestaqueTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.vivoSobreEscuro },
+  demoDestaqueTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.texto },
   bvRodape: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  bvLink: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.papelSobreMata },
-  bvLinkSep: { color: colors.rotuloSobreMata, fontSize: 12.5 },
-  bvVersao: { fontFamily: fonts.mono, fontSize: 11, color: colors.rotuloSobreMata, marginLeft: 6 },
+  bvLink: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio },
+  bvLinkSep: { color: colors.apoio, fontSize: 14 },
+  bvVersao: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginLeft: 6 },
   voltarInicio: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', marginBottom: 6 },
-  voltarInicioTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.papelSobreMata },
+  voltarInicioTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
 
   hero: {
     flex: 1,
@@ -558,13 +558,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.corpo,
     fontSize: 17,
     lineHeight: 25,
-    color: colors.papelSobreMata,
+    color: colors.apoio,
     maxWidth: 300,
   },
-  claimForte: { fontFamily: fonts.corpoForte, color: colors.papel },
+  claimForte: { fontFamily: fonts.corpoForte, color: colors.texto },
   // folha clara: space.block a separa do texto do cabeçalho escuro (não encosta)
   form: {
-    backgroundColor: colors.papel,
+    backgroundColor: colors.superficie,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     padding: space.section,
@@ -575,14 +575,13 @@ const styles = StyleSheet.create({
   },
   // rótulo: space.group acima separa um campo do anterior; o campo cola nele (tight)
   label: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    color: colors.cinza,
+    fontFamily: fonts.corpoMedio,
+    fontSize: 15,
+    color: colors.texto,
     marginTop: space.group,
   },
   input: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.fundo,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 12,
@@ -591,21 +590,21 @@ const styles = StyleSheet.create({
     marginTop: space.tight,
     fontFamily: fonts.corpo,
     fontSize: 16,
-    color: colors.tinta,
+    color: colors.texto,
   },
-  inputErro: { borderColor: colors.criticoSobreEscuro },
+  inputErro: { borderColor: colors.criticoTexto },
   erroCampo: {
     fontFamily: fonts.corpo,
-    fontSize: 12.5,
+    fontSize: 14,
     lineHeight: 17,
-    color: colors.criticoSobreEscuro,
+    color: colors.criticoTexto,
     marginTop: 5,
   },
   // senha com botão de mostrar/ocultar: a "caixa" fica na linha; o input é só texto
   senhaLinha: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.branco,
+    backgroundColor: colors.fundo,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 12,
@@ -617,12 +616,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontFamily: fonts.corpo,
     fontSize: 16,
-    color: colors.tinta,
+    color: colors.texto,
   },
   olho: { paddingLeft: 8, paddingVertical: 6 },
   // botão principal: space.section o separa dos campos acima
   botao: {
-    backgroundColor: colors.vivo,
+    backgroundColor: colors.acao,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
@@ -632,20 +631,20 @@ const styles = StyleSheet.create({
   botaoTexto: {
     fontFamily: fonts.displayMedio,
     fontSize: 16,
-    color: '#FFFFFF',
+    color: colors.sobreAcao,
   },
   carregandoLinha: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   carregandoMsg: {
     fontFamily: fonts.mono,
-    fontSize: 12,
-    letterSpacing: 0.3,
-    color: colors.vivoSobreEscuro,
+    fontSize: 13,
+   
+    color: colors.vivo,
     textAlign: 'center',
     marginTop: space.group,
   },
   // botões/links secundários abaixo do principal: space.item entre eles
   trocaModo: { marginTop: space.item, alignItems: 'center' },
-  trocaModoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.mata },
+  trocaModoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.texto },
   demoBtn: {
     borderWidth: 1,
     borderColor: colors.linha,
@@ -654,12 +653,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: space.item,
   },
-  demoBtnTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.mata },
+  demoBtnTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
   erroTexto: {
     fontFamily: fonts.corpo,
     fontSize: 13,
     lineHeight: 19,
-    color: colors.criticoSobreEscuro,
+    color: colors.criticoTexto,
     textAlign: 'center',
     marginTop: space.group,
   },
@@ -667,7 +666,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.corpo,
     fontSize: 13,
     lineHeight: 19,
-    color: colors.vivoSobreEscuro,
+    color: colors.vivo,
     textAlign: 'center',
     marginBottom: space.tight,
   },
@@ -675,8 +674,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.corpo,
     fontSize: 13.5,
     lineHeight: 20,
-    color: colors.cinza,
+    color: colors.apoio,
     marginBottom: 4,
   },
-  linkSecundario: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.cinza },
+  linkSecundario: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio },
 });

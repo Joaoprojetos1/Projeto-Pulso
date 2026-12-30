@@ -9,7 +9,7 @@ import type { DiagnosisStage } from './api';
 import { colors } from '@/theme';
 
 export const estagioCor: Record<DiagnosisStage, string> = {
-  saudavel: colors.okEscuro,
+  saudavel: colors.vivo,
   atencao: colors.alerta,
   pressao: colors.alerta,
   critico: colors.critico,

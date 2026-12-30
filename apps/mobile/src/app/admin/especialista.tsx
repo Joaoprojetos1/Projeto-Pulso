@@ -128,7 +128,7 @@ export default function Especialista() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Voltar">
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Bancada do especialista</Text>
         <View style={{ width: 24 }} />
@@ -168,7 +168,7 @@ export default function Especialista() {
           )}
 
           {dados === null && !erro ? (
-            <ActivityIndicator color={colors.mata} style={{ marginTop: space.section }} />
+            <ActivityIndicator color={colors.texto} style={{ marginTop: space.section }} />
           ) : dados === null ? null : aba === 'orientacoes' ? (
             <AbaOrientacoes dados={dados} token={token!} avisar={avisar} />
           ) : aba === 'testar' ? (
@@ -256,7 +256,7 @@ function NovaOrientacao({ dados, token, avisar }: AbaProps) {
   if (!aberto) {
     return (
       <Pressable onPress={() => setAberto(true)} style={({ pressed }) => [styles.botaoNovo, pressed && styles.pressionado]}>
-        <Ionicons name="add" size={18} color={colors.mata} />
+        <Ionicons name="add" size={18} color={colors.texto} />
         <Text style={styles.botaoNovoTexto}>Nova orientação</Text>
       </Pressable>
     );
@@ -308,7 +308,7 @@ function NovaOrientacao({ dados, token, avisar }: AbaProps) {
         onChangeText={setTitulo}
         maxLength={dados.options.limits.title}
         placeholder="Ex.: Primeiro passo quando o caixa aperta"
-        placeholderTextColor={colors.cinza}
+        placeholderTextColor={colors.apoio}
       />
 
       <Text style={styles.rotulo}>O que o Ivo deve recomendar</Text>
@@ -320,7 +320,7 @@ function NovaOrientacao({ dados, token, avisar }: AbaProps) {
         multiline
         textAlignVertical="top"
         placeholder="Escreva como você orientaria um cliente nessa situação."
-        placeholderTextColor={colors.cinza}
+        placeholderTextColor={colors.apoio}
       />
       <Text style={styles.contador}>
         {texto.length} de {limite}
@@ -585,11 +585,11 @@ function AbaTestar({ dados, token, avisar }: AbaProps) {
           multiline
           textAlignVertical="top"
           placeholder="Ex.: Vale a pena antecipar o que tenho a receber?"
-          placeholderTextColor={colors.cinza}
+          placeholderTextColor={colors.apoio}
         />
 
         <Pressable onPress={() => setComRascunhos((v) => !v)} style={styles.caixaLinha} accessibilityRole="checkbox" accessibilityState={{ checked: comRascunhos }}>
-          <Ionicons name={comRascunhos ? 'checkbox' : 'square-outline'} size={20} color={comRascunhos ? colors.vivo : colors.cinza} />
+          <Ionicons name={comRascunhos ? 'checkbox' : 'square-outline'} size={20} color={comRascunhos ? colors.vivo : colors.apoio} />
           <Text style={styles.caixaTexto}>Usar também os meus rascunhos (testar antes de publicar)</Text>
         </Pressable>
 
@@ -713,7 +713,7 @@ function Resultado({
             multiline
             textAlignVertical="top"
             placeholder="Reescreva a resposta do jeito certo."
-            placeholderTextColor={colors.cinza}
+            placeholderTextColor={colors.apoio}
           />
           <Text style={styles.contador}>
             {correcao.length} de {dados.options.limits.answer}
@@ -723,7 +723,7 @@ function Resultado({
           </Text>
           {temSegmentoProprio && (
             <Pressable onPress={() => setSoDoSegmento((v) => !v)} style={styles.caixaLinha} accessibilityRole="checkbox" accessibilityState={{ checked: soDoSegmento }}>
-              <Ionicons name={soDoSegmento ? 'checkbox' : 'square-outline'} size={20} color={soDoSegmento ? colors.vivo : colors.cinza} />
+              <Ionicons name={soDoSegmento ? 'checkbox' : 'square-outline'} size={20} color={soDoSegmento ? colors.vivo : colors.apoio} />
               <Text style={styles.caixaTexto}>Vale só para o segmento {empresa.nicheLabel}</Text>
             </Pressable>
           )}
@@ -885,7 +885,7 @@ function Chip({ label, ativo, onPress }: { label: string; ativo: boolean; onPres
 function Botao({ label, onPress, ocupado }: { label: string; onPress: () => void; ocupado?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={ocupado} style={({ pressed }) => [styles.botao, (pressed || ocupado) && styles.pressionado]}>
-      {ocupado ? <ActivityIndicator color={colors.branco} size="small" /> : <Text style={styles.botaoTexto}>{label}</Text>}
+      {ocupado ? <ActivityIndicator color={colors.sobreAcao} size="small" /> : <Text style={styles.botaoTexto}>{label}</Text>}
     </Pressable>
   );
 }
@@ -894,7 +894,7 @@ function BotaoLeve({ label, onPress, ocupado, perigo }: { label: string; onPress
   return (
     <Pressable onPress={onPress} disabled={ocupado} style={({ pressed }) => [styles.botaoLeve, (pressed || ocupado) && styles.pressionado]}>
       {ocupado ? (
-        <ActivityIndicator color={colors.mata} size="small" />
+        <ActivityIndicator color={colors.texto} size="small" />
       ) : (
         <Text style={[styles.botaoLeveTexto, perigo && styles.botaoPerigoTexto]}>{label}</Text>
       )}
@@ -903,70 +903,70 @@ function BotaoLeve({ label, onPress, ocupado, perigo }: { label: string; onPress
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.tinta },
+  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.texto },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center' },
-  vazioLista: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center', paddingVertical: space.section },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center' },
+  vazioLista: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center', paddingVertical: space.section },
   conteudo: { padding: 16, gap: space.item, paddingBottom: space.block, width: '100%', maxWidth: 760, alignSelf: 'center' },
 
-  abas: { flexDirection: 'row', marginHorizontal: 16, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.branco, maxWidth: 728, alignSelf: 'center', width: '100%' },
+  abas: { flexDirection: 'row', marginHorizontal: 16, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.superficie, maxWidth: 728, alignSelf: 'center', width: '100%' },
   aba: { flex: 1, paddingVertical: 10, alignItems: 'center' },
-  abaOn: { backgroundColor: colors.mata },
-  abaTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.cinza },
-  abaTextoOn: { color: colors.branco },
+  abaOn: { backgroundColor: colors.acao },
+  abaTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio },
+  abaTextoOn: { color: colors.sobreAcao },
 
-  explica: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.tinta },
-  dica: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.cinza, marginTop: 4 },
+  explica: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.texto },
+  dica: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.apoio, marginTop: 4 },
 
-  aviso: { backgroundColor: '#F0FBF6', borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
-  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.okEscuro },
-  avisoErro: { backgroundColor: '#FDF1EF', borderWidth: 1, borderColor: colors.critico, borderRadius: 12, padding: 12 },
+  aviso: { backgroundColor: colors.vivoFundo, borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
+  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.vivo },
+  avisoErro: { backgroundColor: colors.criticoFundo, borderWidth: 1, borderColor: colors.critico, borderRadius: 12, padding: 12 },
   avisoErroTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.criticoTexto },
-  avisoAmbar: { backgroundColor: '#FDF6E9', borderWidth: 1, borderColor: colors.alerta, borderRadius: 12, padding: 12, marginTop: space.tight },
-  avisoAmbarTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, lineHeight: 19, color: colors.alertaTexto },
+  avisoAmbar: { backgroundColor: colors.alertaFundo, borderWidth: 1, borderColor: colors.alerta, borderRadius: 12, padding: 12, marginTop: space.tight },
+  avisoAmbarTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, lineHeight: 19, color: colors.alerta },
 
-  card: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 4 },
+  card: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 4 },
   cardInativo: { opacity: 0.6 },
   cardTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
-  cardEscopo: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.cinza },
-  novoTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.tinta, marginBottom: 4 },
+  cardEscopo: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.apoio },
+  novoTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.texto, marginBottom: 4 },
 
   selo: { borderWidth: 1, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
   seloTexto: { fontFamily: fonts.corpoMedio, fontSize: 11.5 },
-  seloOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  seloOnTexto: { color: colors.okEscuro },
-  seloMeio: { borderColor: colors.alerta, backgroundColor: '#FDF6E9' },
-  seloMeioTexto: { color: colors.alertaTexto },
-  seloOff: { borderColor: colors.linha, backgroundColor: colors.papel },
-  seloOffTexto: { color: colors.cinza },
+  seloOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  seloOnTexto: { color: colors.vivo },
+  seloMeio: { borderColor: colors.alerta, backgroundColor: colors.alertaFundo },
+  seloMeioTexto: { color: colors.alerta },
+  seloOff: { borderColor: colors.linha, backgroundColor: colors.fundo },
+  seloOffTexto: { color: colors.apoio },
 
-  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.cinza, marginTop: space.tight },
-  input: { borderWidth: 1, borderColor: colors.linha, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, fontFamily: fonts.corpo, fontSize: 15, lineHeight: 21, color: colors.tinta, backgroundColor: colors.papel, marginTop: 4 },
+  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.apoio, marginTop: space.tight },
+  input: { borderWidth: 1, borderColor: colors.linha, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, fontFamily: fonts.corpo, fontSize: 15, lineHeight: 21, color: colors.texto, backgroundColor: colors.fundo, marginTop: 4 },
   inputTitulo: { fontFamily: fonts.corpoForte },
   inputMedio: { minHeight: 72 },
   inputAlto: { minHeight: 128 },
-  contador: { fontFamily: fonts.corpo, fontSize: 11.5, color: colors.cinza, textAlign: 'right', marginTop: 2 },
+  contador: { fontFamily: fonts.corpo, fontSize: 11.5, color: colors.apoio, textAlign: 'right', marginTop: 2 },
   erroCampo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.criticoTexto, marginTop: space.tight },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: colors.papel },
-  chipOn: { borderColor: colors.mata, backgroundColor: colors.mata },
-  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta },
-  chipTextoOn: { color: colors.branco },
+  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: colors.fundo },
+  chipOn: { borderColor: colors.acao, backgroundColor: colors.acao },
+  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto },
+  chipTextoOn: { color: colors.sobreAcao },
 
   caixaLinha: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: space.item },
-  caixaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, color: colors.tinta },
+  caixaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, color: colors.texto },
 
   acoes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: space.item },
-  botao: { backgroundColor: colors.mata, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center', minWidth: 120 },
-  botaoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.branco },
-  botaoLeve: { borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', backgroundColor: colors.branco },
-  botaoLeveTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.mata },
+  botao: { backgroundColor: colors.acao, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center', minWidth: 120 },
+  botaoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.sobreAcao },
+  botaoLeve: { borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', backgroundColor: colors.superficie },
+  botaoLeveTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.texto },
   botaoPerigoTexto: { color: colors.criticoTexto },
-  botaoNovo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: colors.mata, borderStyle: 'dashed', borderRadius: 14, paddingVertical: 14, backgroundColor: colors.branco },
-  botaoNovoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.mata },
+  botaoNovo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: colors.apoio, borderStyle: 'dashed', borderRadius: 14, paddingVertical: 14, backgroundColor: colors.superficie },
+  botaoNovoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.texto },
   pressionado: { opacity: 0.7 },
 
   confirma: { borderTopWidth: 1, borderTopColor: colors.linha, marginTop: space.item, paddingTop: space.tight },
@@ -974,12 +974,12 @@ const styles = StyleSheet.create({
 
   historico: { borderTopWidth: 1, borderTopColor: colors.linha, marginTop: space.item, paddingTop: space.tight, gap: space.item },
   versao: { gap: 4, alignItems: 'flex-start' },
-  versaoData: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.cinza },
-  versaoTexto: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 19, color: colors.tinta },
+  versaoData: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.apoio },
+  versaoTexto: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 19, color: colors.texto },
 
-  perguntaFeita: { fontFamily: fonts.corpoForte, fontSize: 15, lineHeight: 21, color: colors.tinta },
-  resposta: { backgroundColor: colors.papel, borderRadius: 12, padding: 12, marginTop: space.tight },
-  respostaTexto: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.tinta },
-  aplicado: { fontFamily: fonts.corpoMedio, fontSize: 13, lineHeight: 19, color: colors.tinta, marginTop: 2 },
-  aplicadoLeve: { fontFamily: fonts.corpo, color: colors.cinza },
+  perguntaFeita: { fontFamily: fonts.corpoForte, fontSize: 15, lineHeight: 21, color: colors.texto },
+  resposta: { backgroundColor: colors.fundo, borderRadius: 12, padding: 12, marginTop: space.tight },
+  respostaTexto: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.texto },
+  aplicado: { fontFamily: fonts.corpoMedio, fontSize: 13, lineHeight: 19, color: colors.texto, marginTop: 2 },
+  aplicadoLeve: { fontFamily: fonts.corpo, color: colors.apoio },
 });

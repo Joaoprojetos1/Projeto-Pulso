@@ -105,3 +105,11 @@ export function valorFact(key: string, value: unknown): string {
   if (/Count$/.test(key)) return String(value);
   return String(value);
 }
+
+/** Iniciais do negócio (até 2 letras), para quando não há foto. */
+export function iniciais(nome: string): string {
+  const limpo = nome.replace(/^Cl[ií]nica\s+/i, '').trim();
+  const partes = limpo.split(/\s+/).filter(Boolean);
+  const letras = (partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1]![0] : '');
+  return letras.toUpperCase() || '·';
+}

@@ -141,7 +141,7 @@ export default function NumerosDoMes() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.cabecalho}>
         <Pressable onPress={() => router.back()} hitSlop={10} style={styles.voltar}>
-          <Ionicons name="chevron-back" size={22} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={22} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Números do mês</Text>
         <View style={styles.voltar} />
@@ -150,7 +150,7 @@ export default function NumerosDoMes() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.corpo} keyboardShouldPersistTaps="handled">
           {carregando ? (
-            <ActivityIndicator color={colors.mata} style={{ marginTop: space.section }} />
+            <ActivityIndicator color={colors.texto} style={{ marginTop: space.section }} />
           ) : !token ? (
             <Aviso texto="Crie uma conta para informar os números do seu mês. Na demonstração eles não são salvos." />
           ) : !ops || ops.fields.length === 0 ? (
@@ -160,12 +160,12 @@ export default function NumerosDoMes() {
               <Animated.View entering={FadeInDown.duration(220)}>
                 <Text style={styles.titulo}>Os números do seu {ops.segmentLabel?.toLowerCase() ?? 'negócio'}.</Text>
                 <Text style={styles.subtitulo}>
-                  Informe os números deste mês e o Ivo calcula os indicadores do seu ramo. Preencha o que tiver — o resto fica para depois.
+                  Informe os números deste mês e o Ivo calcula os indicadores do seu ramo. Preencha o que tiver, o resto fica para depois.
                 </Text>
               </Animated.View>
 
               {/* seletor de mês */}
-              <Text style={styles.label}>MÊS DE REFERÊNCIA</Text>
+              <Text style={styles.label}>Mês de referência</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mesLinha}>
                 {meses.map((m) => {
                   const ativo = m === mes;
@@ -173,7 +173,7 @@ export default function NumerosDoMes() {
                   return (
                     <Pressable key={m} onPress={() => selecionarMes(m)} style={[styles.mesChip, ativo && styles.mesChipAtivo]}>
                       <Text style={[styles.mesChipTexto, ativo && styles.mesChipTextoAtivo]}>{mesCurto(m)}</Text>
-                      {temDado && <View style={[styles.mesPonto, ativo && { backgroundColor: '#FFFFFF' }]} />}
+                      {temDado && <View style={[styles.mesPonto, ativo && { backgroundColor: colors.sobreAcao }]} />}
                     </Pressable>
                   );
                 })}
@@ -192,7 +192,7 @@ export default function NumerosDoMes() {
               {erro && <Text style={styles.erro}>{erro}</Text>}
               {salvo && (
                 <View style={styles.okBox}>
-                  <Ionicons name="checkmark-circle" size={18} color={colors.okEscuro} />
+                  <Ionicons name="checkmark-circle" size={18} color={colors.vivo} />
                   <Text style={styles.okTexto}>Salvo e recalculado. Seus indicadores do mês já estão no painel.</Text>
                 </View>
               )}
@@ -204,7 +204,7 @@ export default function NumerosDoMes() {
               >
                 {salvando ? (
                   <View style={styles.salvandoRow}>
-                    <Heartbeat color="#FFFFFF" width={44} height={16} />
+                    <Heartbeat color={colors.sobreAcao} width={44} height={16} />
                     <Text style={styles.botaoTexto}>Calculando…</Text>
                   </View>
                 ) : (
@@ -223,7 +223,7 @@ export default function NumerosDoMes() {
 function Aviso({ texto }: { texto: string }) {
   return (
     <View style={styles.avisoBox}>
-      <Ionicons name="information-circle-outline" size={20} color={colors.cinza} />
+      <Ionicons name="information-circle-outline" size={20} color={colors.apoio} />
       <Text style={styles.avisoTexto}>{texto}</Text>
     </View>
   );
@@ -245,7 +245,7 @@ function Campo({ field, value, onChange }: { field: SegmentFieldJson; value: num
           onChange(so ? Number(so) : null);
         }}
         placeholder="0"
-        placeholderTextColor={colors.cinza}
+        placeholderTextColor={colors.apoio}
         keyboardType="number-pad"
         inputMode="numeric"
       />
@@ -255,35 +255,35 @@ function Campo({ field, value, onChange }: { field: SegmentFieldJson; value: num
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   flex: { flex: 1 },
   cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 },
   voltar: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.tinta },
+  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
   corpo: { paddingHorizontal: 20, paddingBottom: space.block },
-  titulo: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.tinta, letterSpacing: -0.4, marginTop: space.tight },
-  subtitulo: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.cinza, marginTop: space.tight },
-  label: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, color: colors.cinza, marginTop: space.section },
+  titulo: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.texto, letterSpacing: -0.4, marginTop: space.tight },
+  subtitulo: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.apoio, marginTop: space.tight },
+  label: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, marginTop: space.section },
   mesLinha: { gap: 8, paddingVertical: space.tight, paddingRight: 8 },
-  mesChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.linha, backgroundColor: colors.branco },
-  mesChipAtivo: { backgroundColor: colors.vivo, borderColor: colors.vivo },
-  mesChipTexto: { fontFamily: fonts.corpoForte, fontSize: 13, color: colors.tinta },
-  mesChipTextoAtivo: { color: '#FFFFFF' },
+  mesChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.linha, backgroundColor: colors.superficie },
+  mesChipAtivo: { backgroundColor: colors.acao, borderColor: colors.acao },
+  mesChipTexto: { fontFamily: fonts.corpoForte, fontSize: 13, color: colors.texto },
+  mesChipTextoAtivo: { color: colors.sobreAcao },
   mesPonto: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.vivo },
-  mesAtual: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta, marginTop: 4 },
-  campoLabel: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: colors.tinta, marginBottom: space.tight },
-  ajuda: { fontFamily: fonts.corpo, fontSize: 12, lineHeight: 17, color: colors.cinza, marginTop: 6 },
+  mesAtual: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto, marginTop: 4 },
+  campoLabel: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: colors.texto, marginBottom: space.tight },
+  ajuda: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 17, color: colors.apoio, marginTop: 6 },
   numLinha: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  numInput: { flex: 1, backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, fontFamily: fonts.display, fontSize: 20, color: colors.tinta, fontVariant: ['tabular-nums'] },
-  numSufixo: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.cinza },
+  numInput: { flex: 1, backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, fontFamily: fonts.display, fontSize: 20, color: colors.texto, fontVariant: ['tabular-nums'] },
+  numSufixo: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
   erro: { fontFamily: fonts.corpo, fontSize: 13, color: colors.criticoTexto, textAlign: 'center', marginTop: space.group },
-  okBox: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#F0FBF6', borderRadius: 12, padding: 12, marginTop: space.group },
-  okTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.tinta },
-  botao: { backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: space.section },
+  okBox: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: colors.vivoFundo, borderRadius: 12, padding: 12, marginTop: space.group },
+  okTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.texto },
+  botao: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: space.section },
   botaoOff: { opacity: 0.5 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: '#FFFFFF' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.sobreAcao },
   salvandoRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  previa: { fontFamily: fonts.mono, fontSize: 11.5, color: colors.cinza, textAlign: 'center', marginTop: space.item, fontVariant: ['tabular-nums'] },
-  avisoBox: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.branco, borderRadius: 12, borderWidth: 1, borderColor: colors.linha, padding: 16, marginTop: space.section },
-  avisoTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.tinta },
+  previa: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, textAlign: 'center', marginTop: space.item, fontVariant: ['tabular-nums'] },
+  avisoBox: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.superficie, borderRadius: 12, borderWidth: 1, borderColor: colors.linha, padding: 16, marginTop: space.section },
+  avisoTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.texto },
 });

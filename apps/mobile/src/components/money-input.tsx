@@ -109,7 +109,7 @@ export function MoneyInput({
       onChangeText={aoDigitar}
       onBlur={aoSair}
       placeholder={placeholder}
-      placeholderTextColor={colors.cinza}
+      placeholderTextColor={colors.apoio}
       keyboardType="decimal-pad"
       inputMode="decimal"
     />
@@ -118,7 +118,7 @@ export function MoneyInput({
 
 const styles = StyleSheet.create({
   input: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 12,
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     fontFamily: fonts.display,
     fontSize: 20,
-    color: colors.tinta,
+    color: colors.texto,
     fontVariant: ['tabular-nums'],
   },
   inputErro: { borderColor: colors.critico, borderWidth: 1.5 },

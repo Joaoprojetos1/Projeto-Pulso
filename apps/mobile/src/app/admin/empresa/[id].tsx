@@ -233,7 +233,7 @@ export default function EmpresaDossie() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo} numberOfLines={1}>
           {d?.company.name ?? 'Empresa'}
@@ -247,7 +247,7 @@ export default function EmpresaDossie() {
         </View>
       ) : !d ? (
         <View style={styles.centro}>
-          <ActivityIndicator color={colors.mata} />
+          <ActivityIndicator color={colors.texto} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
@@ -270,14 +270,14 @@ export default function EmpresaDossie() {
               </Text>
               {wa && (
                 <Pressable onPress={() => Linking.openURL(wa)} style={({ pressed }) => [styles.waBtn, pressed && styles.pressionado]}>
-                  <Ionicons name="logo-whatsapp" size={15} color={colors.papel} />
+                  <Ionicons name="logo-whatsapp" size={15} color={colors.sobreAcao} />
                   <Text style={styles.waTexto}>WhatsApp</Text>
                 </Pressable>
               )}
             </View>
             <View style={styles.planoLinha}>
               <Text style={styles.planoInfo}>Plano {d.company.plan ?? 'sem plano'}</Text>
-              <Text style={[styles.statusInfo, d.company.subscriptionStatus === 'ativa' && { color: colors.okEscuro }]}>
+              <Text style={[styles.statusInfo, d.company.subscriptionStatus === 'ativa' && { color: colors.vivo }]}>
                 {STATUS_LABEL[d.company.subscriptionStatus] ?? d.company.subscriptionStatus}
               </Text>
             </View>
@@ -313,7 +313,7 @@ export default function EmpresaDossie() {
               onPress={() => relatorioRef.current?.gerar()}
               style={({ pressed }) => [styles.relatorioBtn, pressed && styles.pressionado]}
             >
-              <Ionicons name="download-outline" size={16} color={colors.branco} />
+              <Ionicons name="download-outline" size={16} color={colors.sobreAcao} />
               <Text style={styles.relatorioTexto}>Baixar relatório do mês</Text>
             </Pressable>
           )}
@@ -335,16 +335,16 @@ export default function EmpresaDossie() {
             <Rotulo texto="O QUE CONSEGUIMOS CALCULAR" />
             <View style={styles.covLinha}>
               <View style={styles.covNum}>
-                <Text style={[styles.covValor, { color: colors.okEscuro }]}>{d.coverage.complete}</Text>
+                <Text style={[styles.covValor, { color: colors.vivo }]}>{d.coverage.complete}</Text>
                 <Text style={styles.covRotulo}>completos</Text>
               </View>
               <View style={styles.covNum}>
-                <Text style={[styles.covValor, { color: colors.alertaTexto }]}>{d.coverage.partial}</Text>
+                <Text style={[styles.covValor, { color: colors.alerta }]}>{d.coverage.partial}</Text>
                 <Text style={styles.covRotulo}>parciais</Text>
               </View>
               <View style={styles.covNum}>
                 <Text
-                  style={[styles.covValor, { color: d.coverage.blocked > 0 ? colors.critico : colors.cinza }]}
+                  style={[styles.covValor, { color: d.coverage.blocked > 0 ? colors.critico : colors.apoio }]}
                 >
                   {d.coverage.blocked}
                 </Text>
@@ -427,9 +427,9 @@ export default function EmpresaDossie() {
                   </Text>
                   <Text style={styles.alertaData}>{dataBR(a.createdAt.slice(0, 10))}</Text>
                   {a.actedAt ? (
-                    <Ionicons name="checkmark-done" size={14} color={colors.okEscuro} />
+                    <Ionicons name="checkmark-done" size={14} color={colors.vivo} />
                   ) : a.openedAt ? (
-                    <Ionicons name="checkmark" size={14} color={colors.cinza} />
+                    <Ionicons name="checkmark" size={14} color={colors.apoio} />
                   ) : (
                     <View style={styles.naoLido} />
                   )}
@@ -485,7 +485,7 @@ export default function EmpresaDossie() {
                   <Text style={styles.verDetalhesTexto}>
                     {detalhesIa ? 'Ocultar detalhes técnicos' : 'Ver detalhes técnicos'}
                   </Text>
-                  <Ionicons name={detalhesIa ? 'chevron-up' : 'chevron-down'} size={14} color={colors.cinza} />
+                  <Ionicons name={detalhesIa ? 'chevron-up' : 'chevron-down'} size={14} color={colors.apoio} />
                 </Pressable>
                 {detalhesIa &&
                   d.aiUsageMonth.map((u, i) => (
@@ -555,7 +555,7 @@ export default function EmpresaDossie() {
               onChangeText={(t) => setTelefone(mascaraTel(t))}
               keyboardType="phone-pad"
               placeholder="(11) 91234-5678"
-              placeholderTextColor={colors.cinza}
+              placeholderTextColor={colors.apoio}
               maxLength={16}
             />
 
@@ -566,7 +566,7 @@ export default function EmpresaDossie() {
               onChangeText={setQuota}
               keyboardType="number-pad"
               placeholder="do plano"
-              placeholderTextColor={colors.cinza}
+              placeholderTextColor={colors.apoio}
             />
 
             <Pressable
@@ -615,7 +615,7 @@ export default function EmpresaDossie() {
                   value={excluirNome}
                   onChangeText={setExcluirNome}
                   placeholder={d.company.name}
-                  placeholderTextColor={colors.cinza}
+                  placeholderTextColor={colors.apoio}
                   autoCapitalize="none"
                 />
                 <View style={styles.confirmaLinha}>
@@ -685,7 +685,7 @@ function AcaoConfirmavel({
         style={({ pressed }) => [styles.acao, pressed && styles.pressionado]}
       >
         <Text style={[styles.acaoTexto, perigo && { color: colors.criticoTexto }]}>{rotulo}</Text>
-        <Ionicons name="chevron-forward" size={16} color={perigo ? colors.critico : colors.mata} />
+        <Ionicons name="chevron-forward" size={16} color={perigo ? colors.critico : colors.texto} />
       </Pressable>
     );
   }
@@ -720,7 +720,7 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -728,71 +728,71 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.tinta },
+  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.texto },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center' },
 
   conteudo: { padding: 16, gap: space.item, paddingBottom: space.block },
-  cartao: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, gap: space.tight },
-  cartaoPerigo: { backgroundColor: colors.branco, borderWidth: 1, borderColor: 'rgba(216,80,63,0.4)', borderRadius: 14, padding: 14, gap: space.tight },
+  cartao: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, gap: space.tight },
+  cartaoPerigo: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.criticoTexto, borderRadius: 14, padding: 14, gap: space.tight },
   covLinha: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: space.tight },
   covNum: { alignItems: 'center', gap: 2 },
   covValor: { fontFamily: fonts.display, fontSize: 26, fontVariant: ['tabular-nums'] },
-  covRotulo: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 0.6, color: colors.cinza, textTransform: 'uppercase' },
+  covRotulo: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 0.6, color: colors.apoio, textTransform: 'uppercase' },
   covFalta: { gap: 4, borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.tight },
-  covFaltaTitulo: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.cinza },
+  covFaltaTitulo: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.apoio },
   covFaltaItem: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  covFaltaBullet: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.alertaTexto },
-  covFaltaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, color: colors.tinta },
+  covFaltaBullet: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.alerta },
+  covFaltaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, color: colors.texto },
 
-  aviso: { backgroundColor: '#F0FBF6', borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
-  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.okEscuro },
+  aviso: { backgroundColor: colors.vivoFundo, borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
+  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.vivo },
 
-  nome: { fontFamily: fonts.display, fontSize: 20, color: colors.tinta, letterSpacing: -0.4 },
-  demoTag: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 1, color: colors.alertaTexto },
-  contato: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.tinta },
+  nome: { fontFamily: fonts.display, fontSize: 20, color: colors.texto, letterSpacing: -0.4 },
+  demoTag: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 1, color: colors.alerta },
+  contato: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.texto },
   contatoLinha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   waBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#25D366', borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 },
-  waTexto: { fontFamily: fonts.corpoForte, fontSize: 12.5, color: colors.papel },
+  waTexto: { fontFamily: fonts.corpoForte, fontSize: 12.5, color: colors.sobreAcao },
   planoLinha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  planoInfo: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.tinta },
-  statusInfo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.cinza },
+  planoInfo: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.texto },
+  statusInfo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio },
 
-  rotulo: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 1, color: colors.cinza },
+  rotulo: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 1, color: colors.apoio },
 
   numero: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 },
-  numeroRotulo: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.cinza, flexShrink: 1 },
-  numeroValor: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.tinta, fontVariant: ['tabular-nums'] },
-  atualizado: { fontFamily: fonts.corpo, fontSize: 11.5, color: colors.cinza, marginTop: 2 },
+  numeroRotulo: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.apoio, flexShrink: 1 },
+  numeroValor: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto, fontVariant: ['tabular-nums'] },
+  atualizado: { fontFamily: fonts.corpo, fontSize: 11.5, color: colors.apoio, marginTop: 2 },
 
   // segmento
-  segCobertura: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.okEscuro, marginTop: space.tight, borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.tight },
-  segAviso: { fontFamily: fonts.corpo, fontSize: 12, lineHeight: 17, color: colors.alertaTexto, marginTop: 2, marginBottom: 4 },
+  segCobertura: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.vivo, marginTop: space.tight, borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.tight },
+  segAviso: { fontFamily: fonts.corpo, fontSize: 12, lineHeight: 17, color: colors.alerta, marginTop: 2, marginBottom: 4 },
   gestaoTopo: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
-  gestaoNota: { fontFamily: fonts.display, fontSize: 30, color: colors.tinta, fontVariant: ['tabular-nums'] },
-  gestaoDe: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.cinza },
-  gestaoResp: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
-  gestaoFraco: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta, marginTop: 4 },
-  relatorioBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.mata, borderRadius: 12, paddingVertical: 12 },
-  relatorioTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.branco },
+  gestaoNota: { fontFamily: fonts.display, fontSize: 30, color: colors.texto, fontVariant: ['tabular-nums'] },
+  gestaoDe: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
+  gestaoResp: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.apoio },
+  gestaoFraco: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto, marginTop: 4 },
+  relatorioBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.acao, borderRadius: 12, paddingVertical: 12 },
+  relatorioTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.sobreAcao },
 
   alerta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   alertaPonto: { width: 8, height: 8, borderRadius: 4 },
-  alertaTitulo: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta },
-  alertaData: { fontFamily: fonts.mono, fontSize: 10, color: colors.cinza },
+  alertaTitulo: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto },
+  alertaData: { fontFamily: fonts.mono, fontSize: 10, color: colors.apoio },
   naoLido: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.alerta },
 
   kv: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'center' },
-  kvChave: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.tinta, flexShrink: 1 },
-  kvData: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza },
+  kvChave: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.texto, flexShrink: 1 },
+  kvData: { fontFamily: fonts.corpo, fontSize: 12, color: colors.apoio },
 
-  iaDestaque: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.tinta },
+  iaDestaque: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.texto },
   barra: { height: 8, borderRadius: 4, backgroundColor: colors.linha, overflow: 'hidden' },
   barraCheia: { height: '100%', borderRadius: 4 },
   verDetalhes: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  verDetalhesTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.cinza },
+  verDetalhesTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.apoio },
 
-  campoRotulo: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.cinza, marginTop: 4 },
+  campoRotulo: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.apoio, marginTop: 4 },
   input: {
     borderWidth: 1,
     borderColor: colors.linha,
@@ -801,16 +801,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontFamily: fonts.corpo,
     fontSize: 14,
-    color: colors.tinta,
-    backgroundColor: colors.papel,
+    color: colors.texto,
+    backgroundColor: colors.fundo,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
-  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: colors.papel },
-  chipAtivo: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.cinza },
-  chipTextoAtivo: { color: colors.okEscuro },
-  botao: { backgroundColor: colors.mata, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: space.tight },
-  botaoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.branco },
+  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: colors.fundo },
+  chipAtivo: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.apoio },
+  chipTextoAtivo: { color: colors.vivo },
+  botao: { backgroundColor: colors.acao, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: space.tight },
+  botaoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.sobreAcao },
 
   acao: {
     flexDirection: 'row',
@@ -821,19 +821,19 @@ const styles = StyleSheet.create({
     paddingTop: space.item,
     marginTop: 4,
   },
-  acaoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.mata },
+  acaoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.texto },
 
-  perigoTexto: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.cinza },
-  excluirBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: 'rgba(216,80,63,0.4)', borderRadius: 12, paddingVertical: 12, marginTop: 4 },
+  perigoTexto: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.apoio },
+  excluirBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: colors.criticoTexto, borderRadius: 12, paddingVertical: 12, marginTop: 4 },
   excluirTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.criticoTexto },
 
   confirmaLinha: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: space.tight },
-  confirmaPergunta: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.tinta },
+  confirmaPergunta: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.texto },
   confirmaBtn: { flex: 1, borderRadius: 10, paddingVertical: 11, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.linha, alignItems: 'center' },
-  confirmaCancelar: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.cinza },
+  confirmaCancelar: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio },
   confirmaOk: { backgroundColor: colors.critico, borderColor: colors.critico },
   confirmaOff: { opacity: 0.4 },
-  confirmaOkTexto: { fontFamily: fonts.corpoForte, fontSize: 13, color: colors.branco },
+  confirmaOkTexto: { fontFamily: fonts.corpoForte, fontSize: 13, color: colors.sobreAcao },
 
   pressionado: { opacity: 0.7 },
 });

@@ -10,7 +10,7 @@
 
 import type { ResumoContador } from '@/components/enviar-contador';
 import { brl, brlInteiro, dataBR, dias, pct, rotuloFact, valorFact } from '@/lib/format';
-import { colors } from '@/theme';
+import { coresImpressao as colors } from '@/theme';
 
 /** Escapa texto para não quebrar o HTML. */
 function esc(v: string): string {

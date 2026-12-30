@@ -21,8 +21,8 @@ export default function Index() {
   if (restaurando) {
     return (
       <View style={styles.splash}>
-        <PulsoLogo size={40} color={colors.papel} />
-        <ActivityIndicator color={colors.papel} style={{ marginTop: 20 }} />
+        <PulsoLogo size={40} color={colors.texto} />
+        <ActivityIndicator color={colors.texto} style={{ marginTop: 20 }} />
       </View>
     );
   }
@@ -31,5 +31,5 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
-  splash: { flex: 1, backgroundColor: colors.mata, alignItems: 'center', justifyContent: 'center' },
+  splash: { flex: 1, backgroundColor: colors.fundo, alignItems: 'center', justifyContent: 'center' },
 });

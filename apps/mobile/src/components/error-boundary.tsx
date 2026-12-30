@@ -46,7 +46,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.erro) return this.props.children;
     return (
       <View style={styles.wrap}>
-        <PulsoLogo size={34} color={colors.papel} />
+        <PulsoLogo size={34} color={colors.texto} />
         <Text style={styles.titulo}>Algo saiu do lugar</Text>
         <Text style={styles.corpo}>
           Tivemos um probleminha ao montar esta tela. Toque para tentar de novo.
@@ -65,23 +65,23 @@ export class ErrorBoundary extends Component<Props, State> {
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
-    backgroundColor: colors.mata,
+    backgroundColor: colors.fundo,
     alignItems: 'center',
     justifyContent: 'center',
     padding: space.section,
     gap: space.group,
   },
-  titulo: { fontFamily: fonts.display, fontSize: 22, color: colors.papel, letterSpacing: -0.4 },
+  titulo: { fontFamily: fonts.display, fontSize: 22, color: colors.texto, letterSpacing: -0.4 },
   corpo: {
     fontFamily: fonts.corpo,
     fontSize: 15,
     lineHeight: 22,
-    color: colors.papelSobreMata,
+    color: colors.apoio,
     textAlign: 'center',
     maxWidth: 300,
   },
   botao: {
-    backgroundColor: colors.vivo,
+    backgroundColor: colors.acao,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 28,
@@ -89,5 +89,5 @@ const styles = StyleSheet.create({
     marginTop: space.tight,
   },
   pressionado: { opacity: 0.85 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: '#FFFFFF' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.sobreAcao },
 });

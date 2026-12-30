@@ -60,7 +60,7 @@ export default function Historico() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10} style={({ pressed }) => pressed && styles.pressionado}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.titulo}>Histórico de alertas</Text>
         <View style={{ width: 24 }} />
@@ -79,7 +79,7 @@ export default function Historico() {
         </View>
       ) : alertas === null ? (
         <View style={styles.vazio}>
-          <ActivityIndicator color={colors.mata} />
+          <ActivityIndicator color={colors.texto} />
         </View>
       ) : alertas.length === 0 ? (
         <View style={styles.vazio}>
@@ -106,13 +106,13 @@ export default function Historico() {
                     </Text>
                     <Text style={styles.itemData}>{dataBR(a.createdAt.slice(0, 10))}</Text>
                   </View>
-                  {agiu && <Ionicons name="checkmark-circle" size={18} color={colors.okEscuro} />}
+                  {agiu && <Ionicons name="checkmark-circle" size={18} color={colors.vivo} />}
                 </View>
 
                 {expandido && (
                   <Animated.View entering={FadeIn.duration(160)} style={styles.detalhe}>
                     {a.textBody ? <Text style={styles.corpo}>{a.textBody}</Text> : null}
-                    <Text style={styles.oQueRotulo}>O QUE EU FAÇO?</Text>
+                    <Text style={styles.oQueRotulo}>O que fazer</Text>
                     {acoesParaAlerta(a).map((passo, i) => (
                       <Text key={i} style={styles.passo}>
                         • {passo}
@@ -139,7 +139,7 @@ export default function Historico() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -147,15 +147,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  titulo: { fontFamily: fonts.display, fontSize: 18, color: colors.tinta, letterSpacing: -0.3 },
+  titulo: { fontFamily: fonts.display, fontSize: 18, color: colors.texto, letterSpacing: -0.3 },
   pressionado: { opacity: 0.7 },
 
   vazio: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.apoio, textAlign: 'center' },
 
   lista: { padding: 16, gap: space.item },
   item: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 14,
@@ -164,23 +164,23 @@ const styles = StyleSheet.create({
   itemTopo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ponto: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   itemMiolo: { flex: 1, gap: 2 },
-  itemTitulo: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.tinta },
+  itemTitulo: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.texto },
   itemTituloNaoLido: { fontFamily: fonts.display },
-  itemData: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.4, color: colors.cinza },
+  itemData: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
 
   detalhe: { marginTop: space.item, gap: space.tight, borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.item },
-  corpo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.tinta },
-  oQueRotulo: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1, color: colors.cinza, marginTop: space.tight },
-  passo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.tinta },
+  corpo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.texto },
+  oQueRotulo: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, marginTop: space.tight },
+  passo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.texto },
   fiz: {
     marginTop: space.tight,
     borderWidth: 1,
-    borderColor: colors.mata,
+    borderColor: colors.apoio,
     borderRadius: 12,
     paddingVertical: 11,
     alignItems: 'center',
   },
-  fizTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.mata },
-  fizFeito: { borderColor: colors.linha, backgroundColor: '#F0FBF6' },
-  fizTextoFeito: { color: colors.okEscuro },
+  fizTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.texto },
+  fizFeito: { borderColor: colors.linha, backgroundColor: colors.vivoFundo },
+  fizTextoFeito: { color: colors.vivo },
 });

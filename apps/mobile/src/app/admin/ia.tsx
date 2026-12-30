@@ -62,7 +62,7 @@ export default function IaCustos() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>IA e custos</Text>
         <View style={{ width: 24 }} />
@@ -101,7 +101,7 @@ export default function IaCustos() {
         {erro ? (
           <Text style={styles.vazioTexto}>Não consegui carregar o consumo.</Text>
         ) : linhas === null ? (
-          <ActivityIndicator color={colors.mata} style={{ marginTop: space.group }} />
+          <ActivityIndicator color={colors.texto} style={{ marginTop: space.group }} />
         ) : linhas.length === 0 ? (
           <Text style={styles.vazioTexto}>Nenhum consumo de IA registrado ainda.</Text>
         ) : (
@@ -110,7 +110,7 @@ export default function IaCustos() {
               <Text style={styles.detalhesTexto}>
                 {detalhes ? 'Ocultar detalhes técnicos (tokens)' : 'Ver detalhes técnicos (tokens)'}
               </Text>
-              <Ionicons name={detalhes ? 'chevron-up' : 'chevron-down'} size={14} color={colors.cinza} />
+              <Ionicons name={detalhes ? 'chevron-up' : 'chevron-down'} size={14} color={colors.apoio} />
             </Pressable>
 
             {porMes.map(([mes, rows]) => {
@@ -166,29 +166,29 @@ export default function IaCustos() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.tinta },
+  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.texto },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center' },
 
   conteudo: { padding: 16, gap: space.item, paddingBottom: space.block },
-  cartao: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, gap: space.tight },
-  secaoTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.tinta, letterSpacing: -0.2 },
-  secaoSub: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.okEscuro },
+  cartao: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, gap: space.tight },
+  secaoTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.texto, letterSpacing: -0.2 },
+  secaoSub: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.vivo },
   ecoPlano: { borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.tight, gap: 2 },
-  ecoNome: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: colors.tinta },
-  ecoDetalhe: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
+  ecoNome: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: colors.texto },
+  ecoDetalhe: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.apoio },
   mesTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderBottomWidth: 1, borderBottomColor: colors.linha, paddingBottom: space.tight },
-  mes: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.5, color: colors.tinta },
-  mesTotal: { fontFamily: fonts.display, fontSize: 15, color: colors.tinta },
+  mes: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.5, color: colors.texto },
+  mesTotal: { fontFamily: fonts.display, fontSize: 15, color: colors.texto },
 
   kv: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'center' },
   kvMiolo: { flex: 1, gap: 1 },
-  kvChave: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta },
-  kvSub: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.2, color: colors.cinza },
-  kvValor: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.tinta },
+  kvChave: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto },
+  kvSub: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.2, color: colors.apoio },
+  kvValor: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.texto },
   detalhesToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4 },
-  detalhesTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.cinza },
+  detalhesTexto: { fontFamily: fonts.corpoMedio, fontSize: 12.5, color: colors.apoio },
   detalhesBloco: { borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.tight, gap: space.tight, marginTop: 4 },
 });

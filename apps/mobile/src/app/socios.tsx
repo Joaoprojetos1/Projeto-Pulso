@@ -111,7 +111,7 @@ export default function Socios() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Sócios</Text>
         <View style={{ width: 24 }} />
@@ -119,7 +119,7 @@ export default function Socios() {
 
       <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
         <Text style={styles.intro}>
-          Dinheiro que entra ou sai em nome de um sócio não é faturamento nem custo do negócio — mas continua no
+          Dinheiro que entra ou sai em nome de um sócio não é faturamento nem custo do negócio, mas continua no
           seu caixa. Confirme abaixo para os números ficarem certos.
         </Text>
 
@@ -137,7 +137,7 @@ export default function Socios() {
             <Text style={styles.secao}>Movimentos para conferir</Text>
             {candidatos.length === 0 ? (
               <View style={styles.vazio}>
-                <Ionicons name="checkmark-circle-outline" size={24} color={colors.cinza} />
+                <Ionicons name="checkmark-circle-outline" size={24} color={colors.apoio} />
                 <Text style={styles.vazioTexto}>
                   Nenhum movimento de sócio para conferir agora. Quando o Ivo encontrar uma entrada ou saída no
                   nome de um sócio, ela aparece aqui.
@@ -179,7 +179,7 @@ export default function Socios() {
                   style={({ pressed }) => [styles.botao, salvando && styles.botaoOff, pressed && styles.pressionado]}
                 >
                   {salvando ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <ActivityIndicator color={colors.sobreAcao} />
                   ) : (
                     <Text style={styles.botaoTexto}>Confirmar</Text>
                   )}
@@ -199,12 +199,12 @@ export default function Socios() {
                 value={novo}
                 onChangeText={setNovo}
                 placeholder="Nome do sócio ou da conta"
-                placeholderTextColor={colors.cinza}
+                placeholderTextColor={colors.apoio}
                 autoCapitalize="words"
                 onSubmitEditing={adicionar}
               />
               <Pressable onPress={adicionar} style={({ pressed }) => [styles.addBtn, pressed && styles.pressionado]}>
-                <Ionicons name="add" size={22} color="#FFFFFF" />
+                <Ionicons name="add" size={22} color={colors.sobreAcao} />
               </Pressable>
             </View>
             {socios.map((s) => (
@@ -217,7 +217,7 @@ export default function Socios() {
                   </Text>
                 </View>
                 <Pressable onPress={() => remover(s.id)} hitSlop={10} accessibilityLabel="Remover sócio">
-                  <Ionicons name="close" size={18} color={colors.cinza} />
+                  <Ionicons name="close" size={18} color={colors.apoio} />
                 </Pressable>
               </View>
             ))}
@@ -229,44 +229,44 @@ export default function Socios() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.tinta },
+  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.texto },
   conteudo: { padding: 16, paddingBottom: 48 },
-  intro: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.tinta },
+  intro: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.texto },
 
-  aviso: { backgroundColor: '#F0FBF6', borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12, marginTop: 14 },
-  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.mata },
+  aviso: { backgroundColor: colors.vivoFundo, borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12, marginTop: 14 },
+  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto },
 
-  secao: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.tinta, marginTop: 22, marginBottom: 4 },
-  subsecao: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.cinza, marginBottom: 12 },
+  secao: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.texto, marginTop: 22, marginBottom: 4 },
+  subsecao: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.apoio, marginBottom: 12 },
 
   vazio: { alignItems: 'center', gap: 8, paddingVertical: 22 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.cinza, textAlign: 'center', maxWidth: 280, lineHeight: 20 },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.apoio, textAlign: 'center', maxWidth: 280, lineHeight: 20 },
 
-  cartao: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, marginBottom: 12 },
+  cartao: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, marginBottom: 12 },
   cartaoTopo: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  valor: { fontFamily: fonts.display, fontSize: 20, color: colors.tinta, fontVariant: ['tabular-nums'] },
-  tipo: { fontFamily: fonts.mono, fontSize: 11, color: colors.cinza, textTransform: 'uppercase', letterSpacing: 0.5 },
-  contraparte: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.tinta, marginTop: 6 },
-  meta: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: 2 },
+  valor: { fontFamily: fonts.display, fontSize: 20, color: colors.texto, fontVariant: ['tabular-nums'] },
+  tipo: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
+  contraparte: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto, marginTop: 6 },
+  meta: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 2 },
   opcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  opcao: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.papel, minWidth: 96 },
-  opcaoOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  opcaoLabel: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta },
-  opcaoLabelOn: { color: colors.mata },
-  opcaoHint: { fontFamily: fonts.corpo, fontSize: 11, color: colors.cinza, marginTop: 1 },
-  opcaoHintOn: { color: colors.mata },
+  opcao: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.fundo, minWidth: 96 },
+  opcaoOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  opcaoLabel: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto },
+  opcaoLabelOn: { color: colors.texto },
+  opcaoHint: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 1 },
+  opcaoHintOn: { color: colors.texto },
 
-  botao: { backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 4 },
+  botao: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 4 },
   botaoOff: { opacity: 0.6 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: '#FFFFFF' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: colors.sobreAcao },
   pressionado: { opacity: 0.85 },
 
   addLinha: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.corpo, fontSize: 14, color: colors.tinta },
-  addBtn: { backgroundColor: colors.vivo, borderRadius: 12, width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  socio: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12, marginTop: 10 },
-  socioNome: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.tinta },
-  socioMeta: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza, marginTop: 2 },
+  input: { flex: 1, backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.corpo, fontSize: 14, color: colors.texto },
+  addBtn: { backgroundColor: colors.acao, borderRadius: 12, width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  socio: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12, marginTop: 10 },
+  socioNome: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto },
+  socioMeta: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 2 },
 });

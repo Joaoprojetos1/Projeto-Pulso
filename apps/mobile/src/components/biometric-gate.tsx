@@ -68,7 +68,7 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
       {children}
       {bloqueado && (
         <View style={styles.tampa}>
-          <Heartbeat color={colors.vivoSobreEscuro} width={48} height={31} />
+          <Heartbeat color={colors.vivo} width={48} height={31} />
           <Text style={styles.marca}>IVO</Text>
           <Text style={styles.frase}>Toque para desbloquear com biometria</Text>
           <Pressable
@@ -88,26 +88,26 @@ const styles = StyleSheet.create({
   raiz: { flex: 1 },
   tampa: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: colors.mata,
+    backgroundColor: colors.fundo,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.item,
     padding: 32,
   },
-  marca: { fontFamily: fonts.display, fontSize: 28, color: colors.papel, letterSpacing: -0.5 },
+  marca: { fontFamily: fonts.display, fontSize: 28, color: colors.texto, letterSpacing: -0.5 },
   frase: {
     fontFamily: fonts.corpo,
     fontSize: 14,
-    color: 'rgba(245,244,242,0.7)',
+    color: colors.apoio,
     textAlign: 'center',
     marginBottom: space.tight,
   },
   botao: {
-    backgroundColor: colors.vivo,
+    backgroundColor: colors.acao,
     borderRadius: 14,
     paddingVertical: 13,
     paddingHorizontal: 32,
   },
   pressionado: { opacity: 0.7 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: '#FFFFFF' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.sobreAcao },
 });

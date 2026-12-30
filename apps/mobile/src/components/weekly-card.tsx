@@ -29,12 +29,12 @@ function Variacao({
 }) {
   if (agora === null) return null;
   let seta = '→';
-  let cor: string = colors.cinza;
+  let cor: string = colors.apoio;
   if (antes !== null && agora !== antes) {
     const subiu = agora > antes;
     const bom = menorEhMelhor ? !subiu : subiu;
     seta = subiu ? '↑' : '↓';
-    cor = bom ? colors.okEscuro : colors.alerta;
+    cor = bom ? colors.vivo : colors.alerta;
   }
   return (
     <View style={styles.varLinha}>
@@ -73,7 +73,7 @@ export function WeeklyCard({ summary }: { summary: WeeklySummaryJson }) {
   return (
     <Pressable onPress={abrir} style={({ pressed }) => [styles.card, pressed && styles.pressionado]}>
       <View style={styles.topo}>
-        <Text style={styles.rotulo}>SUA SEMANA</Text>
+        <Text style={styles.rotulo}>Sua semana</Text>
         {!lido && <View style={styles.novo} />}
       </View>
       <Text style={styles.titulo}>{summary.text.title}</Text>
@@ -94,25 +94,22 @@ export function WeeklyCard({ summary }: { summary: WeeklySummaryJson }) {
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: 16,
     marginTop: space.section,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 16,
-    padding: space.group,
+    backgroundColor: colors.superficie,
+    borderRadius: 18,
+    padding: 18,
     gap: space.tight,
   },
   pressionado: { opacity: 0.9 },
   topo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rotulo: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.2, color: colors.cinza },
+  rotulo: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.apoio },
   novo: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.vivo },
-  titulo: { fontFamily: fonts.display, fontSize: 17, color: colors.tinta, letterSpacing: -0.2 },
-  corpo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.cinza },
+  titulo: { fontFamily: fonts.display, fontSize: 19, lineHeight: 26, color: colors.texto, letterSpacing: -0.2 },
+  corpo: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.apoio },
 
   variacoes: { marginTop: space.tight, gap: space.tight, borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.item },
   varLinha: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  varRotulo: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
-  varValor: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.tinta, fontVariant: ['tabular-nums'] },
+  varRotulo: { flex: 1, fontFamily: fonts.corpo, fontSize: 15, color: colors.apoio },
+  varValor: { fontFamily: fonts.display, fontSize: 16, color: colors.texto, fontVariant: ['tabular-nums'] },
   varSeta: { fontFamily: fonts.corpoForte, fontSize: 15, width: 16, textAlign: 'center' },
 });

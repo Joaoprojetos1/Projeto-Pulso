@@ -25,10 +25,10 @@ import { colors, fonts, space } from '@/theme';
 
 const STATUS: LeadStatus[] = ['novo', 'contatado', 'convertido', 'descartado'];
 const STATUS_COR: Record<LeadStatus, string> = {
-  novo: colors.mata,
+  novo: colors.texto,
   contatado: colors.alerta,
-  convertido: colors.okEscuro,
-  descartado: colors.cinza,
+  convertido: colors.vivo,
+  descartado: colors.apoio,
 };
 
 export default function Leads() {
@@ -84,14 +84,14 @@ export default function Leads() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Leads</Text>
         <View style={{ width: 24 }} />
       </View>
 
       <View style={styles.buscaLinha}>
-        <Ionicons name="search" size={16} color={colors.cinza} />
+        <Ionicons name="search" size={16} color={colors.apoio} />
         <TextInput
           style={styles.buscaInput}
           value={busca}
@@ -99,7 +99,7 @@ export default function Leads() {
           onSubmitEditing={() => carregar(busca.trim() || undefined)}
           returnKeyType="search"
           placeholder="Buscar por nome ou e-mail"
-          placeholderTextColor={colors.cinza}
+          placeholderTextColor={colors.apoio}
           autoCapitalize="none"
         />
         {busca.length > 0 && (
@@ -109,7 +109,7 @@ export default function Leads() {
               void carregar();
             }}
           >
-            <Ionicons name="close-circle" size={16} color={colors.cinza} />
+            <Ionicons name="close-circle" size={16} color={colors.apoio} />
           </Pressable>
         )}
       </View>
@@ -120,7 +120,7 @@ export default function Leads() {
         </View>
       ) : leads === null ? (
         <View style={styles.centro}>
-          <ActivityIndicator color={colors.mata} />
+          <ActivityIndicator color={colors.texto} />
         </View>
       ) : leads.length === 0 ? (
         <View style={styles.centro}>
@@ -158,7 +158,7 @@ export default function Leads() {
                       onPress={() => mudarStatus(l.id, s)}
                       style={[styles.chip, l.status === s && { backgroundColor: STATUS_COR[s], borderColor: STATUS_COR[s] }]}
                     >
-                      <Text style={[styles.chipTexto, l.status === s && { color: colors.branco }]}>{s}</Text>
+                      <Text style={[styles.chipTexto, l.status === s && { color: colors.sobreAcao }]}>{s}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -172,11 +172,11 @@ export default function Leads() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.tinta },
+  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.texto },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center' },
 
   buscaLinha: {
     flexDirection: 'row',
@@ -188,22 +188,22 @@ const styles = StyleSheet.create({
     borderColor: colors.linha,
     borderRadius: 12,
     paddingHorizontal: 12,
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
   },
-  buscaInput: { flex: 1, fontFamily: fonts.corpo, fontSize: 14, color: colors.tinta, paddingVertical: 10 },
+  buscaInput: { flex: 1, fontFamily: fonts.corpo, fontSize: 14, color: colors.texto, paddingVertical: 10 },
 
   lista: { padding: 16, paddingTop: 4, gap: space.item },
-  item: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, gap: space.item },
+  item: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, gap: space.item },
   itemTopo: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   itemMiolo: { flex: 1, gap: 2 },
-  nome: { fontFamily: fonts.displayMedio, fontSize: 14.5, color: colors.tinta },
-  contato: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.tinta },
-  meta: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.3, color: colors.cinza },
+  nome: { fontFamily: fonts.displayMedio, fontSize: 14.5, color: colors.texto },
+  contato: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.texto },
+  meta: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.3, color: colors.apoio },
 
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
   statusTexto: { fontFamily: fonts.corpoForte, fontSize: 11 },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: space.tight },
   chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 },
-  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.tinta },
+  chipTexto: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.texto },
 });

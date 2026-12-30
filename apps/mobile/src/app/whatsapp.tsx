@@ -105,7 +105,7 @@ export default function WhatsApp() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.topo}>
           <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Voltar">
-            <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+            <Ionicons name="chevron-back" size={24} color={colors.texto} />
           </Pressable>
           <Text style={styles.tituloTopo}>Avisos no WhatsApp</Text>
           <View style={{ width: 24 }} />
@@ -116,7 +116,7 @@ export default function WhatsApp() {
             <ActivityIndicator color={colors.vivo} style={{ marginTop: 30 }} />
           ) : !estado?.available ? (
             <View style={styles.cartao}>
-              <Ionicons name="time-outline" size={22} color={colors.cinza} />
+              <Ionicons name="time-outline" size={22} color={colors.apoio} />
               <Text style={styles.cartaoTitulo}>Ainda não está no ar</Text>
               <Text style={styles.cartaoTexto}>
                 O número oficial do Ivo no WhatsApp está em preparação. Assim que estiver pronto, esta
@@ -151,7 +151,7 @@ export default function WhatsApp() {
                 value={mascara(digitos)}
                 onChangeText={(t) => setDigitos(t.replace(/\D/g, '').slice(0, 11))}
                 placeholder="(31) 99999-9999"
-                placeholderTextColor={colors.cinza}
+                placeholderTextColor={colors.apoio}
                 keyboardType="phone-pad"
                 accessibilityLabel="Número do WhatsApp com DDD"
               />
@@ -170,7 +170,7 @@ export default function WhatsApp() {
                 disabled={!completo || salvando}
               >
                 {salvando ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.sobreAcao} />
                 ) : (
                   <Text style={styles.botaoTexto}>Ligar os avisos</Text>
                 )}
@@ -188,7 +188,7 @@ export default function WhatsApp() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -196,12 +196,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.tinta },
+  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.texto },
   scroll: { paddingHorizontal: 20, paddingBottom: 40 },
-  intro: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 21, color: colors.tinta, marginBottom: 22 },
-  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.cinza, marginBottom: 6 },
+  intro: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 21, color: colors.texto, marginBottom: 22 },
+  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio, marginBottom: 6 },
   input: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 12,
@@ -209,30 +209,30 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontFamily: fonts.corpoMedio,
     fontSize: 17,
-    color: colors.tinta,
+    color: colors.texto,
   },
-  erro: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.critico, marginTop: 8 },
+  erro: { fontFamily: fonts.corpo, fontSize: 13, color: colors.critico, marginTop: 8 },
   botao: {
     marginTop: 22,
-    backgroundColor: colors.vivo,
+    backgroundColor: colors.acao,
     borderRadius: 12,
     paddingVertical: 15,
     alignItems: 'center',
   },
   botaoOff: { opacity: 0.5 },
   pressionado: { opacity: 0.85 },
-  botaoTexto: { fontFamily: fonts.corpoMedio, fontSize: 15, color: '#FFFFFF' },
-  nota: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: 14, lineHeight: 18 },
+  botaoTexto: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.sobreAcao },
+  nota: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 14, lineHeight: 18 },
   cartao: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 14,
     padding: 18,
     gap: 8,
   },
-  cartaoTitulo: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: colors.tinta },
-  cartaoTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.cinza },
+  cartaoTitulo: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: colors.texto },
+  cartaoTexto: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.apoio },
   desligar: { marginTop: 10 },
   desligarTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.critico },
 });

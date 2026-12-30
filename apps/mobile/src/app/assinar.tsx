@@ -30,7 +30,7 @@ export default function Assinar() {
       <ScrollView contentContainerStyle={styles.conteudo}>
         {jaAtivo && router.canGoBack() && (
           <Pressable onPress={() => router.back()} hitSlop={10} style={styles.voltar}>
-            <Ionicons name="chevron-back" size={22} color={colors.tinta} />
+            <Ionicons name="chevron-back" size={22} color={colors.texto} />
             <Text style={styles.voltarTexto}>Voltar</Text>
           </Pressable>
         )}
@@ -56,15 +56,15 @@ export default function Assinar() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   conteudo: { padding: 20, gap: space.item, paddingBottom: space.block },
   voltar: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
-  voltarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.tinta },
+  voltarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto },
 
   cabecalho: { gap: space.tight, marginTop: space.tight, marginBottom: 4 },
-  titulo: { fontFamily: fonts.display, fontSize: 26, color: colors.tinta, letterSpacing: -0.5 },
-  subtitulo: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.cinza },
+  titulo: { fontFamily: fonts.display, fontSize: 26, color: colors.texto, letterSpacing: -0.5 },
+  subtitulo: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 21, color: colors.apoio },
 
   sair: { alignSelf: 'center', paddingVertical: 12, marginTop: 4 },
-  sairTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.cinza },
+  sairTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
 });

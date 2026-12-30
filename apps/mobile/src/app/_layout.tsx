@@ -3,12 +3,7 @@ import {
   Figtree_500Medium,
   Figtree_600SemiBold,
 } from '@expo-google-fonts/figtree';
-import { IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono';
-import {
-  Manrope_600SemiBold,
-  Manrope_700Bold,
-  Manrope_800ExtraBold,
-} from '@expo-google-fonts/manrope';
+import { Besley_500Medium } from '@expo-google-fonts/besley/500Medium';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack, useRouter, useSegments, type Href } from 'expo-router';
@@ -53,13 +48,10 @@ function AuthGate() {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Manrope_600SemiBold,
-    Manrope_700Bold,
-    Manrope_800ExtraBold,
+    Besley_500Medium,
     Figtree_400Regular,
     Figtree_500Medium,
     Figtree_600SemiBold,
-    IBMPlexMono_500Medium,
   });
 
   useEffect(() => {
@@ -80,13 +72,13 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
     <PulsoProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <BiometricGate>
       <AuthGate />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: colors.papel },
+          contentStyle: { backgroundColor: colors.fundo },
           // telas entram deslizando de leve (sensação de app vivo, não estático)
           animation: 'slide_from_right',
         }}

@@ -33,7 +33,7 @@ export function LinhaTempoCaixa({ zeroOn, zeroInDays, saudavel, cor }: LinhaTemp
   const emRisco = !saudavel && zeroOn !== null;
   const frase = emRisco
     ? `Seu caixa aguenta até ${dataBR(zeroOn)}${zeroInDays !== null ? `, ${dias(zeroInDays)}` : ''}.`
-    : 'Seu caixa está saudável. Sem risco à vista nos próximos 90 dias.';
+    : 'Sem risco à vista nos próximos 90 dias.';
 
   // onde o marco cai no fio. Sem dias calculados, fica no meio (nunca inventa data).
   const pct = emRisco
@@ -71,12 +71,12 @@ export function LinhaTempoCaixa({ zeroOn, zeroInDays, saudavel, cor }: LinhaTemp
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 14, gap: 8 },
-  frase: { fontFamily: fonts.corpoForte, fontSize: 14, lineHeight: 20, color: colors.papel },
+  frase: { fontFamily: fonts.corpoMedio, fontSize: 16, lineHeight: 23, color: colors.texto },
 
   fio: {
     height: 3,
     borderRadius: 2,
-    backgroundColor: 'rgba(245,244,242,0.18)',
+    backgroundColor: colors.linha,
     justifyContent: 'center',
   },
   fioCheio: { height: 3, borderRadius: 2 },
@@ -87,17 +87,17 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     marginLeft: -5.5,
     borderWidth: 3,
-    backgroundColor: colors.mata,
+    backgroundColor: colors.fundo,
   },
 
   pontas: { flexDirection: 'row', justifyContent: 'space-between' },
-  ponta: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.4, color: colors.rotuloSobreMata },
+  ponta: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   // a legenda do marco acompanha a posição dele, sem estourar as bordas
   legendaLinha: { flexDirection: 'row', marginTop: -2 },
   legenda: { minWidth: 110 },
   legendaInicio: { alignItems: 'flex-start', marginLeft: -8 },
   legendaFim: { alignItems: 'flex-end', marginRight: -8 },
-  legendaData: { fontFamily: fonts.corpoForte, fontSize: 12.5, color: colors.papel },
-  legendaTexto: { fontFamily: fonts.corpo, fontSize: 11.5, color: colors.rotuloSobreMata },
+  legendaData: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.texto },
+  legendaTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 });

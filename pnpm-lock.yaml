@@ -50,6 +50,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@expo-google-fonts/besley':
+        specifier: 0.4.1
+        version: 0.4.1
       '@expo-google-fonts/figtree':
         specifier: ^0.4.1
         version: 0.4.1
@@ -1228,6 +1231,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@expo-google-fonts/besley@0.4.1':
+    resolution: {integrity: sha512-6BR1XOTFXQE8IZGs4vFTYz9XjVb4aSpvvPxEljniZ0BnwhqBmGbKqJRemmkbGQsUqX+Ri4Z3ZL6oagdizFtK5Q==}
 
   '@expo-google-fonts/figtree@0.4.1':
     resolution: {integrity: sha512-6IQQddGeR3yZBSwiIjy2kd1gA+5s2esF8JAFw6M1qqU4RUlj4Zxkw9J+gixAtZFgd+QIS875EPHqeYlpaRcCRw==}
@@ -6036,6 +6042,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.1':
     optional: true
+
+  '@expo-google-fonts/besley@0.4.1': {}
 
   '@expo-google-fonts/figtree@0.4.1': {}
 

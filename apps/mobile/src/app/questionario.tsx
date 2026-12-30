@@ -24,7 +24,7 @@ export default function Questionario() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.cabecalho}>
         <Pressable onPress={sair} hitSlop={10} style={styles.voltar}>
-          <Ionicons name="chevron-back" size={22} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={22} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Diagnóstico de gestão</Text>
         <View style={styles.voltar} />
@@ -36,8 +36,8 @@ export default function Questionario() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 },
   voltar: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.tinta },
+  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
 });

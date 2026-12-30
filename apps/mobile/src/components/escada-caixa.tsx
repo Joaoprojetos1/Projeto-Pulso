@@ -94,7 +94,7 @@ export function EscadaCaixa({ dados }: { dados: CashBreakdownJson }) {
             label={meta.label}
             ajuda={meta.ajuda(d.count)}
             valor={`${entra ? '+' : '−'} ${brl(Math.abs(d.deltaCents))}`}
-            corValor={entra ? colors.okEscuro : colors.tinta}
+            corValor={entra ? colors.vivo : colors.texto}
             barra={
               <Trilho zero={zero}>
                 {/* o degrau flutua: começa onde o anterior parou */}
@@ -106,7 +106,7 @@ export function EscadaCaixa({ dados }: { dados: CashBreakdownJson }) {
                       width: `${Math.max(1.5, fim - inicio)}%`,
                       // verde só para o que ENTRA (verde é sinal, não decoração);
                       // o que sai fica em cinza, sem virar alarme
-                      backgroundColor: entra ? colors.vivo : colors.cinza,
+                      backgroundColor: entra ? colors.vivo : colors.apoio,
                     },
                   ]}
                 />
@@ -125,7 +125,7 @@ export function EscadaCaixa({ dados }: { dados: CashBreakdownJson }) {
         ajuda={dados.endingCents < 0 ? 'o caixa não cobre o período' : 'o que deve sobrar'}
         valor={brl(dados.endingCents)}
         destaque
-        corValor={dados.endingCents < 0 ? colors.criticoTexto : colors.tinta}
+        corValor={dados.endingCents < 0 ? colors.criticoTexto : colors.texto}
         barra={
           <Trilho zero={zero} alto>
             <View
@@ -135,7 +135,7 @@ export function EscadaCaixa({ dados }: { dados: CashBreakdownJson }) {
                 {
                   left: `${Math.min(zero, pos(dados.endingCents))}%`,
                   width: `${Math.max(1.5, Math.abs(pos(dados.endingCents) - zero))}%`,
-                  backgroundColor: dados.endingCents < 0 ? colors.critico : colors.mata,
+                  backgroundColor: dados.endingCents < 0 ? colors.critico : colors.texto,
                 },
               ]}
             />
@@ -198,26 +198,26 @@ function Linha({
 
 const styles = StyleSheet.create({
   wrap: { gap: space.item },
-  titulo: { fontFamily: fonts.display, fontSize: 18, color: colors.tinta, letterSpacing: -0.3 },
-  subtitulo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.cinza, marginTop: -6 },
+  titulo: { fontFamily: fonts.display, fontSize: 18, color: colors.texto, letterSpacing: -0.3 },
+  subtitulo: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.apoio, marginTop: -6 },
 
   linha: { gap: 5, marginTop: space.tight },
   linhaTopo: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
-  linhaLabel: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.tinta },
+  linhaLabel: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto },
   linhaLabelForte: { fontFamily: fonts.displayMedio, fontSize: 15 },
-  linhaValor: { fontFamily: fonts.displayMedio, fontSize: 14.5, color: colors.tinta, fontVariant: ['tabular-nums'] },
+  linhaValor: { fontFamily: fonts.displayMedio, fontSize: 14.5, color: colors.texto, fontVariant: ['tabular-nums'] },
   linhaValorForte: { fontSize: 18 },
-  linhaAjuda: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza },
+  linhaAjuda: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   trilho: { height: 14, justifyContent: 'center' },
   trilhoAlto: { height: 18 },
   barra: { position: 'absolute', height: 12, borderRadius: 3 },
-  barraNeutra: { backgroundColor: colors.cinza, opacity: 0.55 },
+  barraNeutra: { backgroundColor: colors.apoio, opacity: 0.55 },
   barraFim: { height: 16, borderRadius: 4 },
   // fio fino que liga o nível anterior ao degrau (o "espelho" do degrau)
   ligacao: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: colors.linha },
-  linhaZero: { position: 'absolute', top: -2, bottom: -2, width: 1, backgroundColor: colors.cinza, opacity: 0.5 },
+  linhaZero: { position: 'absolute', top: -2, bottom: -2, width: 1, backgroundColor: colors.apoio, opacity: 0.5 },
 
   divisor: { height: 1, backgroundColor: colors.linha, marginTop: space.item },
-  vazio: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.cinza, marginTop: space.item },
+  vazio: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.apoio, marginTop: space.item },
 });

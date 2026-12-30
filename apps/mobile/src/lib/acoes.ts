@@ -7,7 +7,7 @@
  */
 
 import type { AlertJson } from './api';
-import { brl, dataBR, dias, pct } from './format';
+import { brl, dataBR, dias, pct, valorFact } from './format';
 
 function n(facts: AlertJson['facts'], chave: string): number | null {
   const v = facts[chave];
@@ -16,6 +16,26 @@ function n(facts: AlertJson['facts'], chave: string): number | null {
 function s(facts: AlertJson['facts'], chave: string): string | null {
   const v = facts[chave];
   return typeof v === 'string' ? v : null;
+}
+
+/**
+ * O número que o Ivo circula em cada aviso, e o anterior quando o servidor manda.
+ * Só ESCOLHE qual dos `facts` prontos mostrar. Regra sem número próprio: null.
+ */
+const NUMERO: Record<string, { agora: string; antes?: string }> = {
+  cash_runway: { agora: 'zeroOn' },
+  scissor: { agora: 'ncgCents' },
+  receivables_slowing: { agora: 'pmrDays', antes: 'pmrPreviousDays' },
+  concentration: { agora: 'topCustomerShare' },
+  revenue_drop_fixed_cost: { agora: 'revenueDropRatio' },
+};
+
+export function numeroDoAlerta(alerta: AlertJson): { agora: string; antes: string | null } | null {
+  const chave = NUMERO[alerta.ruleKey];
+  const agora = chave ? (alerta.facts[chave.agora] ?? null) : null;
+  if (!chave || agora === null) return null;
+  const antes = chave.antes ? (alerta.facts[chave.antes] ?? null) : null;
+  return { agora: valorFact(chave.agora, agora), antes: antes !== null && chave.antes ? valorFact(chave.antes, antes) : null };
 }
 
 /** Lista de passos (já em português do dono) para o alerta. */

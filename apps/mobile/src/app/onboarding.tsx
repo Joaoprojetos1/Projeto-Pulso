@@ -309,7 +309,7 @@ export default function Onboarding() {
         <View style={styles.etapa}>
           <Text style={styles.titulo}>Vamos começar pelo seu CNPJ</Text>
           <Text style={styles.corpo}>
-            Com ele o Ivo já traz o nome da empresa, o endereço, a atividade e os sócios — você
+            Com ele o Ivo já traz o nome da empresa, o endereço, a atividade e os sócios. Você
             não precisa digitar. É rápido.
           </Text>
 
@@ -331,7 +331,7 @@ export default function Onboarding() {
               }
             }}
             placeholder="00.000.000/0000-00"
-            placeholderTextColor={colors.cinza}
+            placeholderTextColor={colors.apoio}
             keyboardType="number-pad"
             maxLength={18}
             editable={!consultando}
@@ -358,7 +358,7 @@ export default function Onboarding() {
               Segue à mão, mas o CNPJ digitado é gravado ao confirmar o segmento. */}
           {permitirManual && cnpjValido(cnpj) ? (
             <Pressable onPress={() => { setPermitirManual(false); setPasso(P_SEGMENTO); }}>
-              <Text style={styles.pular}>Não consegui buscar agora — informar o segmento à mão</Text>
+              <Text style={styles.pular}>Não consegui buscar agora. Informar o segmento à mão</Text>
             </Pressable>
           ) : null}
         </View>
@@ -443,7 +443,7 @@ export default function Onboarding() {
                   value={atual.systemName ?? ''}
                   onChangeText={(t) => setSistema(f.purpose, { systemName: t || null })}
                   placeholder="Nome do sistema"
-                  placeholderTextColor={colors.cinza}
+                  placeholderTextColor={colors.apoio}
                 />
                 {sugestoes.length > 0 ? (
                   <View style={styles.chips}>
@@ -484,7 +484,7 @@ export default function Onboarding() {
             <Text style={styles.botaoTexto}>{salvando ? 'Salvando…' : 'Salvar e continuar'}</Text>
           </Pressable>
           <Text style={styles.ajuda}>
-            Não sabe algum? Pode deixar em branco e seguir — dá para completar depois.
+            Não sabe algum? Pode deixar em branco e seguir, dá para completar depois.
           </Text>
         </View>
       )}
@@ -507,7 +507,7 @@ export default function Onboarding() {
           <Text style={styles.corpo}>
             {assinaturaAtiva
               ? 'Tudo certo com a assinatura. Vamos ao último passo: os seus arquivos.'
-              : 'A cobrança acontece no site, sem comissão de loja. Seus dados já estão salvos — se preferir decidir depois, é só voltar aqui.'}
+              : 'A cobrança acontece no site, sem comissão de loja. Seus dados já estão salvos. Se preferir decidir depois, é só voltar aqui.'}
           </Text>
 
           {assinaturaAtiva ? (
@@ -533,7 +533,7 @@ export default function Onboarding() {
           <Text style={styles.titulo}>Agora os seus arquivos</Text>
           <Text style={styles.corpo}>
             Tem vários documentos, de meses diferentes? Envie todos de uma vez. Diga o tipo de cada
-            um — o Ivo lê o que sabe ler e guarda o resto.
+            um: o Ivo lê o que sabe ler e guarda o resto.
           </Text>
 
           <EnvioArquivos />
@@ -591,7 +591,7 @@ function Passos({ atual }: { atual: number }) {
     <View style={styles.passos}>
       <View style={styles.passoLinha}>
         <Text style={styles.passoContador}>
-          PASSO {atual} DE {TOTAL}
+          Passo {atual} de {TOTAL}
         </Text>
         <Text style={styles.passoRotulo}>{rotulo}</Text>
       </View>
@@ -603,7 +603,7 @@ function Passos({ atual }: { atual: number }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   flex: { flex: 1 },
   topo: { paddingHorizontal: 24, paddingTop: 12, gap: 14 },
   scroll: { padding: 24, paddingTop: 12, paddingBottom: 40 },
@@ -611,15 +611,15 @@ const styles = StyleSheet.create({
 
   passos: { gap: 6 },
   passoLinha: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  passoContador: { fontFamily: fonts.mono, fontSize: 10.5, letterSpacing: 1.2, color: colors.cinza },
-  passoRotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta },
+  passoContador: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
+  passoRotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto },
   passoBarraFundo: { height: 4, backgroundColor: colors.linha, borderRadius: 2 },
   passoBarraCheia: { height: 4, backgroundColor: colors.vivo, borderRadius: 2 },
 
-  titulo: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.tinta, letterSpacing: -0.5 },
-  corpo: { fontFamily: fonts.corpo, fontSize: 15.5, lineHeight: 23, color: colors.cinza },
+  titulo: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.texto, letterSpacing: -0.5 },
+  corpo: { fontFamily: fonts.corpo, fontSize: 15.5, lineHeight: 23, color: colors.apoio },
 
-  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta, marginTop: 4 },
+  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto, marginTop: 4 },
   input: {
     borderWidth: 1.5,
     borderColor: colors.linha,
@@ -628,8 +628,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontFamily: fonts.mono,
     fontSize: 18,
-    color: colors.tinta,
-    backgroundColor: colors.branco,
+    color: colors.texto,
+    backgroundColor: colors.superficie,
   },
   inputErro: { borderColor: colors.critico },
   campoErro: { fontFamily: fonts.corpo, fontSize: 13, color: colors.criticoTexto },
@@ -641,46 +641,44 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontFamily: fonts.corpo,
     fontSize: 15,
-    color: colors.tinta,
-    backgroundColor: colors.branco,
+    color: colors.texto,
+    backgroundColor: colors.superficie,
   },
 
-  botao: { backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+  botao: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
   botaoOff: { opacity: 0.5 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: '#FFFFFF' },
-  pular: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center', paddingVertical: 6, textDecorationLine: 'underline' },
-  ajuda: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.cinza, textAlign: 'center' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.sobreAcao },
+  pular: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center', paddingVertical: 6, textDecorationLine: 'underline' },
+  ajuda: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.apoio, textAlign: 'center' },
   sair: { alignSelf: 'center', paddingVertical: 12 },
-  sairTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.cinza },
+  sairTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
   pressionado: { opacity: 0.85 },
 
   cartaoEmpresa: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.vivo,
     borderRadius: 14,
     padding: 14,
     gap: 3,
   },
-  empresaNome: { fontFamily: fonts.displayMedio, fontSize: 17, color: colors.tinta },
-  empresaLinha: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.cinza },
+  empresaNome: { fontFamily: fonts.displayMedio, fontSize: 17, color: colors.texto },
+  empresaLinha: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.apoio },
 
   opcoes: { gap: 10 },
-  opcao: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 14, padding: 14, backgroundColor: colors.branco, gap: 2 },
-  opcaoOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  opcaoTitulo: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.tinta },
-  opcaoTituloOn: { color: colors.mata },
-  opcaoDesc: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
+  opcao: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 14, padding: 14, backgroundColor: colors.superficie, gap: 2 },
+  opcaoOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  opcaoTitulo: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.texto },
+  opcaoTituloOn: { color: colors.texto },
+  opcaoDesc: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   finalidade: { gap: 8, borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: 14 },
-  finalidadeLabel: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.tinta },
-  finalidadeHint: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: -4 },
+  finalidadeLabel: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.texto },
+  finalidadeHint: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: -4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.branco },
-  chipFmt: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: colors.branco },
-  chipFmtOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  chipTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
-  chipTextoOn: { color: colors.mata, fontFamily: fonts.corpoMedio },
+  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.superficie },
+  chipFmt: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: colors.superficie },
+  chipFmtOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  chipTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
+  chipTextoOn: { color: colors.texto, fontFamily: fonts.corpoMedio },
 });

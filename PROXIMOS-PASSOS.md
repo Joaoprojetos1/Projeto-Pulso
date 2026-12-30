@@ -15,8 +15,11 @@ de produto foi em 23/09 (ajustes do site e CNPJ).
 **Retomada em 29/12/2026.** O João pediu para avançar até o app pronto sem
 esperar o Marco, que está sem tempo: usar o que ele já deixou escrito, sem perder
 a essência. Já feito: a conversa da IA (teto de resposta, memória, tom de
-conselho, formato do WhatsApp). Em seguida: WhatsApp de teste com número próprio
-e a passada visual dentro do app. A IA nova ainda não foi conferida em produção
+conselho, formato do WhatsApp), o WhatsApp de teste (falta ler o QR code e pôr o
+segredo no Render) e a identidade nova do app: fundo escuro, rosto do Ivo, letra
+Besley e menu flutuante com cinco áreas. Regras em `packages/tokens/DESIGN.md`
+("seu Ivo" é "o Ivo que é seu", não um senhor). Falta levar o mesmo visual ao
+site e conferir as telas de operação. A IA nova ainda não foi conferida em produção
 com uma empresa de verdade; vale fazer algumas perguntas pelo app.
 
 O código não é mais o gargalo. Das 21 tarefas abertas no mapa, a maioria espera

@@ -1,19 +1,11 @@
 /**
- * Dashboard — o painel do dono.
+ * Início: o recado do Ivo para o dono.
  * O app não calcula NADA: busca o JSON do servidor e desenha.
  */
 
 import { router, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -25,12 +17,15 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CountUpMoney } from '@/components/count-up-money';
-import { PulsoLogo } from '@/components/logo';
 import { LinhaTempoCaixa } from '@/components/linha-tempo-caixa';
+import { Visto, Volta } from '@/components/marcas';
+import { Rosto } from '@/components/rosto';
 import { WeeklyCard } from '@/components/weekly-card';
-import type { CashProjectionPoint } from '@/lib/api';
+import { numeroDoAlerta } from '@/lib/acoes';
+import type { AlertJson, CashProjectionPoint } from '@/lib/api';
+import { brl, brlInteiro, dataBR, dias, pct } from '@/lib/format';
 import { toqueLeve } from '@/lib/haptic';
-import { brl, dataBR, dias, pct } from '@/lib/format';
+import { ESPACO_MENU } from '@/components/menu-flutuante';
 import { usePulso } from '@/lib/pulso-context';
 import { colors, fonts, severityColor, space, type Severity } from '@/theme';
 
@@ -40,8 +35,6 @@ interface Tend {
   bom: boolean;
 }
 
-// Diagnóstico: rótulo e severidade por estágio. Cor: saudável=vivo,
-// atenção/pressão=alerta, crítico/uti=crítico (severityColor do tema).
 const STAGE_LABEL: Record<string, string> = {
   saudavel: 'Saudável',
   atencao: 'Atenção',
@@ -57,6 +50,8 @@ const STAGE_SEV: Record<string, Severity> = {
   uti: 'critical',
 };
 
+const CHAMADA: Record<Severity, string> = { ok: 'Boa notícia', warn: 'Olha isto', critical: 'Precisa de você agora' };
+
 /** Tendência atual × anterior. `menorEhMelhor` inverte o julgamento (ex.: ciclo). */
 function tendencia(
   atual: number | null | undefined,
@@ -66,14 +61,14 @@ function tendencia(
   if (atual == null || anterior == null || anterior === 0) return null;
   const dif = atual - anterior;
   if (dif === 0) return { seta: '→', pct: 0, bom: true };
-  const pct = Math.round((Math.abs(dif) / Math.abs(anterior)) * 100);
+  const variacao = Math.round((Math.abs(dif) / Math.abs(anterior)) * 100);
   const subiu = dif > 0;
-  return { seta: subiu ? '↑' : '↓', pct, bom: menorEhMelhor ? !subiu : subiu };
+  return { seta: subiu ? '↑' : '↓', pct: variacao, bom: menorEhMelhor ? !subiu : subiu };
 }
 
 /** Formata o valor de um indicador de segmento conforme a unidade que vem pronta. */
 function valorSegmento(value: number | null, unit: string | null): string {
-  if (value == null) return '—';
+  if (value == null) return '-';
   switch (unit) {
     case 'ratio':
       return pct(value);
@@ -90,30 +85,27 @@ function valorSegmento(value: number | null, unit: string | null): string {
   }
 }
 
-/** Estado de expansão do card "Primeiros passos" — persiste na sessão (não no disco). */
+/** Estado de expansão do card "Primeiros passos": persiste na sessão (não no disco). */
 let primeirosPassosAbertoSessao = false;
 
 export default function Dashboard() {
   const { dashboard, fonte, carregando, carregar, mostrandoCache, logado, erro } = usePulso();
-  // qual mini-card está aberto mostrando "de onde vem esse número" (null = nenhum)
-  const [abertoChip, setAbertoChip] = useState<string | null>(null);
+  // qual linha está aberta mostrando "de onde vem esse número" (null = nenhuma)
+  const [aberta, setAberta] = useState<string | null>(null);
 
   if (!dashboard) {
-    // enquanto busca sem dados ainda, mostra o "esqueleto" (não uma tela branca)
+    // enquanto busca sem dados ainda, mostra o "esqueleto" (não uma tela vazia)
     if (carregando) return <SkeletonDashboard />;
-    // saindo da conta: não pisca a tela de configuração — o AuthGate já redireciona
+    // saindo da conta: não pisca a tela de configuração; o AuthGate já redireciona
     if (!logado && fonte !== 'demo') return <SafeAreaView style={styles.safe} edges={['top']} />;
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.vazioScroll}>
-          <View style={styles.topo}>
-            <PulsoLogo size={26} />
-          </View>
+        <ScrollView contentContainerStyle={styles.vazio}>
+          <Rosto size={112} humor={erro ? 'atento' : 'calmo'} />
           {erro ? (
-            // ESTADO DE ERRO de carregamento: título e texto que dizem isso
             <>
-              <Text style={styles.vazioTitulo}>Não consegui carregar seus números</Text>
-              <Text style={styles.vazioSub}>Verifique sua conexão e tente de novo.</Text>
+              <Text style={styles.recado}>Não consegui carregar seus números</Text>
+              <Text style={styles.corpo}>Verifique sua conexão e tente de novo.</Text>
               <Pressable
                 style={({ pressed }) => [styles.tentar, pressed && styles.pressionado]}
                 onPress={carregar}
@@ -122,9 +114,11 @@ export default function Dashboard() {
               </Pressable>
             </>
           ) : (
-            // CONTA NOVA sem dados: boas-vindas + primeiros passos (a ação principal)
             <>
-              <Text style={styles.vazioBoas}>Bem-vindo ao Ivo</Text>
+              <Text style={styles.recado}>Prazer, eu sou o Ivo.</Text>
+              <Text style={styles.corpo}>
+                Me mostre os números do seu negócio e eu começo a cuidar do caixa com você.
+              </Text>
               <PrimeirosPassos passos={montarPassos(null)} />
             </>
           )}
@@ -139,20 +133,16 @@ export default function Dashboard() {
   const saldoHoje = (ind.cash_balance?.value ?? null) as number | null;
   const zeroOn = projecao?.find((p) => p.zeroOn)?.zeroOn ?? null;
 
-  // data-base do saldo: quando ele foi observado e há quantos dias. Vem PRONTO
-  // do core (inputs do indicador) — o app não calcula idade de dado nenhuma.
+  // data-base do saldo: quando foi observado e há quantos dias. Vem PRONTO do core.
   const saldoInputs = (ind.cash_balance?.inputs ?? {}) as Record<string, unknown>;
   const saldoObservadoEm = typeof saldoInputs.observedOn === 'string' ? saldoInputs.observedOn : null;
   const saldoDiasAtras =
     typeof saldoInputs.stalenessDays === 'number' ? saldoInputs.stalenessDays : null;
 
-  // Fase 2: quantas contas previstas o servidor considerou na projeção (o app
-  // só mostra o número que vem pronto — "de onde vem esse número").
+  // quantas contas previstas o servidor considerou, e os dias de fôlego: prontos do core
   const projInputs = (ind.cash_projection?.inputs ?? {}) as Record<string, number | string | null>;
   const plannedCount = typeof projInputs.plannedCount === 'number' ? projInputs.plannedCount : 0;
   const plannedTotal = typeof projInputs.plannedTotalCents === 'number' ? projInputs.plannedTotalCents : 0;
-  // dias de autonomia até o risco: CALCULADO PELO CORE (daysBetween no snapshot),
-  // não nasce aqui. null = não zera no horizonte.
   const zeroInDays = typeof projInputs.zeroInDays === 'number' ? projInputs.zeroInDays : null;
 
   // primeiros passos: só para conta de verdade e enquanto faltar algo
@@ -163,312 +153,284 @@ export default function Dashboard() {
   const margem = (ind.contribution_margin?.value ?? null) as number | null;
   const receita = (ind.revenue_current?.value ?? null) as number | null;
   const receitaAnterior = (ind.revenue_previous?.value ?? null) as number | null;
-
-  // o painel não desenha mais a projeção (o herói é a linha do tempo); o detalhe
-  // só faz sentido quando há a composição ou os horizontes para mostrar lá
   const temDetalhe = dashboard.projectionBreakdown != null || (projecao?.length ?? 0) > 0;
-
   const saudavel = !zeroOn;
 
-  // tendência (atual × anterior) — vem pronta do servidor; o app só desenha a seta
+  // tendência (atual × anterior): vem pronta do servidor; o app só desenha a seta
   const comp = dashboard.comparativos;
-  const tendCiclo = tendencia(comp?.cash_cycle.atual, comp?.cash_cycle.anterior, true);
-  const tendMargem = tendencia(comp?.contribution_margin.atual, comp?.contribution_margin.anterior, false);
-  const tendReceita = tendencia(comp?.revenue_current.atual, comp?.revenue_current.anterior, false);
 
-  // mini-cards: o VALOR vem pronto do servidor; a frase é um texto-modelo que só
-  // encaixa o número (o app não calcula nada — regra do CLAUDE.md).
-  const miniCards: Array<{
+  // as linhas do caderno: o VALOR vem pronto do servidor; a explicação só encaixa o número
+  const linhas: Array<{
     id: string;
     rotulo: string;
-    tecnico?: string;
-    valor: string;
-    semDado?: boolean;
-    positivo?: boolean;
+    valor: string | null;
     tend?: Tend | null;
     explica: string;
   }> = [
     {
+      id: 'saldo',
+      rotulo: 'Tem hoje',
+      valor: saldoHoje !== null ? brl(saldoHoje) : null,
+      explica:
+        saldoHoje === null
+          ? 'Ainda sem saldo informado. A projeção fica mais firme quando o extrato entrar.'
+          : saldoObservadoEm
+            ? `É o saldo informado em ${dataBR(saldoObservadoEm)}. A estimativa de 30 dias parte dele.`
+            : 'É o saldo que você informou. A estimativa de 30 dias parte dele.',
+    },
+    {
+      id: 'receita',
+      rotulo: 'Faturou no mês',
+      valor: receita !== null ? brl(receita) : null,
+      tend: tendencia(comp?.revenue_current.atual, comp?.revenue_current.anterior, false),
+      explica:
+        receita === null
+          ? 'Quanto seu negócio faturou no mês.'
+          : receitaAnterior !== null
+            ? `Foi quanto seu negócio faturou no mês. No mês passado foram ${brl(receitaAnterior)}.`
+            : 'Foi quanto seu negócio faturou no mês.',
+    },
+    {
+      id: 'margem',
+      rotulo: 'Sobra de cada R$ 100',
+      valor: margem !== null ? `R$ ${Math.round(margem * 100)}` : null,
+      tend: tendencia(comp?.contribution_margin.atual, comp?.contribution_margin.anterior, false),
+      explica:
+        margem !== null
+          ? `Sua margem é de ${pct(margem)}: o que fica depois dos custos que variam com a venda. É o que ajuda a pagar as contas fixas.`
+          : 'A margem mostra quanto sobra de cada venda depois dos custos variáveis.',
+    },
+    {
       id: 'ciclo',
-      rotulo: 'DINHEIRO PRESO',
-      tecnico: 'ciclo de caixa',
-      valor: ciclo !== null ? dias(ciclo) : '',
-      semDado: ciclo === null,
-      tend: tendCiclo,
+      rotulo: 'Dinheiro preso',
+      valor: ciclo !== null ? dias(ciclo) : null,
+      tend: tendencia(comp?.cash_cycle.atual, comp?.cash_cycle.anterior, true),
       explica:
         ciclo !== null
           ? `Você leva em média ${dias(ciclo)} entre atender e o dinheiro cair na conta. Quanto menor, mais folga no caixa.`
           : 'Assim que houver movimento, mostro aqui quantos dias o dinheiro fica preso entre atender e receber.',
     },
-    {
-      id: 'margem',
-      rotulo: 'O QUE SOBRA',
-      tecnico: 'margem',
-      valor: margem !== null ? pct(margem) : '',
-      semDado: margem === null,
-      tend: tendMargem,
-      explica:
-        margem !== null
-          ? `De cada R$ 100 que entram, sobram cerca de R$ ${Math.round(margem * 100)} depois dos custos que variam com a venda. É o que ajuda a pagar as contas fixas.`
-          : 'A margem mostra quanto sobra de cada venda depois dos custos variáveis.',
-    },
-    {
-      id: 'receita',
-      rotulo: 'FATUROU NO MÊS',
-      tecnico: 'receita',
-      valor: receita !== null ? brl(receita) : '',
-      semDado: receita === null,
-      tend: tendReceita,
-      explica:
-        receita !== null
-          ? `Foi quanto seu negócio faturou no mês (${brl(receita)}). Compare com o mês anterior ao lado.`
-          : 'Quanto seu negócio faturou no mês.',
-    },
-    {
-      id: 'mesAnterior',
-      rotulo: 'MÊS ANTERIOR',
-      valor: receitaAnterior !== null ? brl(receitaAnterior) : '',
-      semDado: receitaAnterior === null,
-      explica:
-        receitaAnterior !== null
-          ? `Seu faturamento no mês passado foi ${brl(receitaAnterior)}. Serve de referência pra ver se você cresceu.`
-          : 'O faturamento do mês passado, pra comparar com o atual.',
-    },
   ];
-  const chipAberto = miniCards.find((c) => c.id === abertoChip) ?? null;
 
   // diagnóstico do momento (o servidor manda pronto; o app só desenha)
   const diag = dashboard.diagnosis ?? null;
-  const sevEscuro: Record<Severity, string> = { ok: colors.vivoSobreEscuro, warn: colors.alerta, critical: '#F0A196' }; // cartão de caixa é escuro
-  const diagCor = diag ? sevEscuro[STAGE_SEV[diag.stage] ?? 'ok'] : colors.vivoSobreEscuro;
+  const sev = diag ? (STAGE_SEV[diag.stage] ?? 'ok') : 'ok';
+  const direcao = diag?.transitions.direction ?? null;
+  const recado = diag?.text?.title ?? (saudavel ? 'Seu caixa está sem risco à vista' : 'Seu caixa precisa de atenção');
+  const heroi = p30 ? brlInteiro(p30.projectedCents) : '-';
+
+  const alertas = (
+    <View style={styles.alertas}>
+      {dashboard.alerts.map((a, i) => (
+        <Aviso
+          key={`${a.ruleKey}-${i}`}
+          alerta={a}
+          novo={fonte !== 'demo' && !a.openedAt}
+          onPress={() => {
+            toqueLeve();
+            router.push(`/alerta/${i}`);
+          }}
+        />
+      ))}
+    </View>
+  );
+  // risco de verdade vem antes dos números do mês; o resto vem depois
+  const urgente = dashboard.alerts.some((a) => a.severity === 'critical');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={carregando} onRefresh={carregar} />}
+        refreshControl={<RefreshControl refreshing={carregando} onRefresh={carregar} tintColor={colors.texto} />}
       >
         <View style={styles.topo}>
-          <PulsoLogo size={26} />
-          <Pressable
-            onPress={() => router.push('/(tabs)/conta')}
-            style={({ pressed }) => [styles.avatar, pressed && styles.pressionado]}
-            hitSlop={8}
-            accessibilityLabel="Abrir minha conta"
-          >
-            <Text style={styles.avatarTexto}>
-              {dashboard.company.name.replace(/^Clínica\s+/i, '').charAt(0)}
-            </Text>
-          </Pressable>
+          <View style={styles.avatar}>
+            <Rosto size={29} humor={dashboard.alerts.length > 0 ? 'atento' : 'calmo'} />
+          </View>
+          <Text style={styles.empresa} numberOfLines={1}>
+            {dashboard.company.name}
+          </Text>
+          <Text style={styles.data}>{dataBR(dashboard.snapshot.asOf)}</Text>
         </View>
 
-        {fonte === 'demo' && (
-          <View style={styles.selo}>
-            <Text style={styles.seloTexto}>DEMONSTRAÇÃO · DADOS FICTÍCIOS</Text>
-          </View>
-        )}
-
+        {fonte === 'demo' && <Text style={styles.nota}>Demonstração, com dados fictícios.</Text>}
         {mostrandoCache && (
-          <View style={styles.offline}>
-            <Text style={styles.offlineTexto}>
-              Offline · mostrando o último dado de {dataBR(dashboard.snapshot.asOf)}
-            </Text>
-          </View>
+          <Text style={styles.nota}>
+            Sem conexão. Este é o último dado, de {dataBR(dashboard.snapshot.asOf)}.
+          </Text>
         )}
 
         {mostrarPassos && <PrimeirosPassos passos={passos} />}
 
-        {/* ===== PRIMEIRA DOBRA: até quando o dinheiro dura ===== */}
-
-        {/* cartão de caixa — herói, com a BARRA DE FÔLEGO no lugar do gráfico */}
-        <View style={styles.cash}>
-          {diag && (
-            <View style={styles.cashTopo}>
-              <View style={[styles.diagBadge, { backgroundColor: diagCor }]}>
-                <Text style={styles.diagBadgeTexto}>{STAGE_LABEL[diag.stage] ?? diag.stage}</Text>
-              </View>
-              {diag.transitions.direction === 'piorou' && (
-                <Text style={[styles.cashTend, { color: '#F0A196' }]}>↑ piorou</Text>
-              )}
-              {diag.transitions.direction === 'melhorou' && (
-                <Text style={[styles.cashTend, { color: '#7FE7B8' }]}>↓ melhorou</Text>
-              )}
-            </View>
-          )}
-          <Text style={styles.cashRotulo}>CAIXA PROJETADO · 30 DIAS</Text>
-          {p30 ? (
-            <CountUpMoney cents={p30.projectedCents} style={styles.cashValor} inteiro />
-          ) : (
-            <Text style={styles.cashValor}>-</Text>
-          )}
-          {/* De onde vem o número (pedido do especialista): a projeção é uma
-              ESTIMATIVA e o saldo tem uma data. Dizer as duas coisas é o que
-              torna a imprecisão honesta em vez de escondida. */}
-          <Text style={styles.cashDetalhe}>
-            {saldoHoje === null
-              ? 'Ainda sem saldo informado — a projeção fica mais firme quando o extrato entrar.'
-              : saldoObservadoEm
-                ? `Estimativa a partir do saldo de ${brl(saldoHoje)}, informado em ${dataBR(saldoObservadoEm)}.`
-                : `Estimativa a partir do saldo de ${brl(saldoHoje)} que você informou.`}
+        {/* ===== o recado e o número ===== */}
+        {diag && (sev !== 'ok' || direcao === 'melhorou' || direcao === 'piorou') && (
+          <Text style={styles.momento}>
+            <Text style={{ color: severityColor[sev], fontFamily: fonts.corpoForte }}>
+              {STAGE_LABEL[diag.stage] ?? diag.stage}
+            </Text>
+            {direcao === 'melhorou' ? ', melhor que na última vez' : direcao === 'piorou' ? ', pior que na última vez' : ''}
           </Text>
-          {saldoDiasAtras !== null && saldoDiasAtras >= 7 && (
-            <Text style={styles.cashVelho}>
-              Esse saldo é de {saldoDiasAtras} dias atrás. Envie um extrato novo para a projeção
-              acompanhar.
-            </Text>
-          )}
+        )}
+        <Text style={styles.recado} accessibilityRole="header">
+          {recado.replace(/\.$/, '')}.
+        </Text>
 
-          <LinhaTempoCaixa
-            zeroInDays={zeroInDays}
-            zeroOn={zeroOn}
-            saudavel={saudavel}
-            cor={diagCor}
+        {p30 ? (
+          <CountUpMoney
+            cents={p30.projectedCents}
+            style={[styles.heroi, heroi.length > 12 && styles.heroiLongo]}
+            inteiro
           />
+        ) : (
+          <Text style={styles.heroi}>-</Text>
+        )}
+        <Text style={styles.apoio}>estimativa para daqui a 30 dias</Text>
 
-          {plannedCount > 0 && (
-            <Text style={styles.cashPrevistas}>
-              Considera {plannedCount}{' '}
-              {plannedCount === 1 ? 'lançamento previsto seu' : 'lançamentos previstos seus'} ·{' '}
-              {brl(plannedTotal)}
-            </Text>
-          )}
-          {temDetalhe && (
-            <Pressable
-              onPress={() => router.push('/projecao' as Href)}
-              style={({ pressed }) => [styles.verDetalhe, pressed && styles.pressionado]}
-            >
-              <Text style={styles.verDetalheTexto}>Ver o detalhe da projeção →</Text>
-            </Pressable>
-          )}
-        </View>
+        <LinhaTempoCaixa
+          zeroInDays={zeroInDays}
+          zeroOn={zeroOn}
+          saudavel={saudavel}
+          cor={severityColor[sev]}
+        />
 
-        {/* faixa de atenção — de uma linha, tocável */}
-        <View style={styles.alertas}>
-          {dashboard.alerts.map((a, i) => (
+        {saldoDiasAtras !== null && saldoDiasAtras >= 7 && (
+          <Text style={styles.saldoVelho}>
+            Esse saldo é de {saldoDiasAtras} dias atrás. Envie um extrato novo para a projeção acompanhar.
+          </Text>
+        )}
+
+        {urgente && alertas}
+
+        {/* ===== os números do mês, conferidos ===== */}
+        <View style={styles.linhas}>
+          {linhas.map((l) => (
             <Pressable
-              key={`${a.ruleKey}-${i}`}
-              style={({ pressed }) => [styles.faixa, pressed && styles.pressionado]}
-              onPress={() => {
-                toqueLeve();
-                router.push(`/alerta/${i}`);
-              }}
+              key={l.id}
+              onPress={() => setAberta((atual) => (atual === l.id ? null : l.id))}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: aberta === l.id }}
+              accessibilityHint="Mostra de onde vem esse número"
+              style={({ pressed }) => [styles.linha, pressed && styles.pressionado]}
             >
-              <View style={[styles.barra, { backgroundColor: severityColor[a.severity as Severity] }]} />
-              {fonte !== 'demo' && !a.openedAt && (
-                <View
-                  style={[styles.naoLidoPonto, { backgroundColor: severityColor[a.severity as Severity] }]}
-                />
+              <View style={styles.linhaTopo}>
+                <View style={styles.linhaMarca}>{l.valor !== null && <Visto />}</View>
+                <Text style={styles.linhaRotulo}>{l.rotulo}</Text>
+                <Text style={[styles.linhaValor, l.valor === null && styles.linhaVazia]}>{l.valor ?? '-'}</Text>
+              </View>
+              {aberta === l.id && (
+                <Animated.View entering={FadeIn.duration(180)} style={styles.linhaExplica}>
+                  <Text style={styles.linhaExplicaTexto}>{l.explica}</Text>
+                  {l.tend && (
+                    <Text style={[styles.linhaTend, { color: l.tend.bom ? colors.vivo : colors.alerta }]}>
+                      {l.tend.pct === 0 ? 'Igual ao mês passado' : `${l.tend.seta} ${l.tend.pct}% em relação ao mês passado`}
+                    </Text>
+                  )}
+                </Animated.View>
               )}
-              <Text style={styles.faixaTitulo} numberOfLines={1}>
-                {a.textTitle ?? a.ruleKey}
-              </Text>
-              <Text style={styles.faixaChevron}>›</Text>
             </Pressable>
           ))}
         </View>
+        {plannedCount > 0 && (
+          <Text style={styles.nota}>
+            A estimativa considera {plannedCount}{' '}
+            {plannedCount === 1 ? 'conta prevista sua' : 'contas previstas suas'}, {brl(plannedTotal)} no total.
+          </Text>
+        )}
 
-        {/* ===== SEU SEGMENTO — os indicadores do ramo (home focada no segmento) ===== */}
+        {!urgente && dashboard.alerts.length > 0 && alertas}
+
+        <Pressable
+          onPress={() => router.push('/(tabs)/chat')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.fala, pressed && styles.pressionado]}
+        >
+          <Text style={styles.falaTexto}>Pergunte ao Ivo</Text>
+          <Text style={styles.seta}>›</Text>
+        </Pressable>
+
+        {/* ===== os indicadores do ramo ===== */}
         {(dashboard.segmentIndicators?.length ?? 0) > 0 && (
           <View style={styles.segmento}>
-            <Text style={styles.segmentoTitulo}>
-              SEU SEGMENTO{dashboard.segment ? ` · ${dashboard.segment.label}` : ''}
-            </Text>
+            <Text style={styles.secao}>{dashboard.segment ? dashboard.segment.label : 'Seu segmento'}</Text>
             {dashboard.segmentIndicators!.every((s) => !s.available && !s.declaredUnavailable) ? (
-              <Pressable
+              <Atalho
+                texto="Informar os números do seu segmento"
                 onPress={() => router.push('/numeros-do-mes' as Href)}
-                style={({ pressed }) => [styles.segPrompt, pressed && styles.pressionado]}
-              >
-                <Text style={styles.segPromptTexto}>
-                  Informe os números do seu segmento para ver estes indicadores →
-                </Text>
-              </Pressable>
+              />
             ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-                {dashboard.segmentIndicators!.map((s) => (
-                  <View key={s.key} style={[styles.segCard, !s.available && styles.segCardVazio]}>
-                    <Text style={styles.segCardLabel} numberOfLines={1}>{s.label}</Text>
-                    <Text style={[styles.segCardValor, !s.available && styles.chipTextoVazio]}>
+              dashboard.segmentIndicators!.map((s) => (
+                <View key={s.key} style={styles.linha}>
+                  <View style={styles.linhaTopo}>
+                    <Text style={styles.linhaRotulo}>{s.label}</Text>
+                    <Text style={[styles.linhaValor, !s.available && styles.linhaVazia]}>
                       {valorSegmento(s.value, s.unit)}
                     </Text>
-                    {/* motor lê o cadastro: quando o dono declarou não ter o dado, o
-                        card diz o MOTIVO (declaração), não fica "esperando" */}
-                    <Text
-                      style={[styles.segCardHint, s.declaredUnavailable && styles.segCardDeclarado]}
-                      numberOfLines={3}
-                    >
-                      {s.declaredUnavailable && s.reason ? s.reason : s.hint}
-                    </Text>
-                    {/* comparativo de mercado (item 3.6): só quando há benchmark validado */}
-                    {s.available && s.market ? (
-                      <Text
-                        style={[
-                          styles.segMercado,
-                          { color: s.market.favorable ? colors.okEscuro : colors.alertaTexto },
-                        ]}
-                        numberOfLines={2}
-                      >
-                        Mercado ~{valorSegmento(s.market.typicalValue, s.unit)} · você está{' '}
-                        {s.market.position === 'na_media' ? 'na média' : s.market.position}
-                      </Text>
-                    ) : null}
                   </View>
-                ))}
-              </ScrollView>
+                  {/* quando o dono declarou não ter o dado, a linha diz o MOTIVO */}
+                  <Text style={styles.segHint}>{s.declaredUnavailable && s.reason ? s.reason : s.hint}</Text>
+                  {/* comparativo de mercado: só quando há referência validada */}
+                  {s.available && s.market ? (
+                    <Text style={[styles.segHint, { color: s.market.favorable ? colors.vivo : colors.alerta }]}>
+                      Mercado: cerca de {valorSegmento(s.market.typicalValue, s.unit)}. Você está{' '}
+                      {s.market.position === 'na_media' ? 'na média' : s.market.position}.
+                    </Text>
+                  ) : null}
+                </View>
+              ))
             )}
           </View>
         )}
 
-        {fonte !== 'demo' && (
-          <Pressable
-            onPress={() => router.push('/simular' as Href)}
-            style={({ pressed }) => [styles.simular, pressed && styles.pressionado]}
-          >
-            <Text style={styles.simularTexto}>Testar uma decisão →</Text>
-          </Pressable>
-        )}
-
-        {/* ===== SEGUNDA DOBRA: indicadores, resumo, histórico ===== */}
-
-        {/* chips de indicadores — tocáveis, abrem "de onde vem esse número" */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-          {miniCards.map((c) => (
-            <Chip
-              key={c.id}
-              rotulo={c.rotulo}
-              tecnico={c.tecnico}
-              valor={c.valor}
-              semDado={c.semDado}
-              tend={c.tend}
-              ativo={abertoChip === c.id}
-              onPress={() => setAbertoChip((atual) => (atual === c.id ? null : c.id))}
-            />
-          ))}
-        </ScrollView>
-
-        {chipAberto && (
-          <Animated.View entering={FadeIn.duration(180)} style={styles.explica}>
-            <Text style={styles.explicaRotulo}>DE ONDE VEM ESSE NÚMERO</Text>
-            <Text style={styles.explicaTexto}>{chipAberto.explica}</Text>
-          </Animated.View>
-        )}
-
-        {/* resumo da semana — cartão discreto */}
         {dashboard.weeklySummary && <WeeklyCard summary={dashboard.weeklySummary} />}
 
-        {fonte !== 'demo' && (
-          <Pressable
-            onPress={() => router.push('/historico' as Href)}
-            style={({ pressed }) => [styles.verHistorico, pressed && styles.pressionado]}
-          >
-            <Text style={styles.verHistoricoTexto}>Ver histórico de alertas →</Text>
-          </Pressable>
-        )}
-
-        <Text style={styles.rodape}>
-          Atualizado em {dataBR(dashboard.snapshot.asOf)} · motor IVO v{dashboard.snapshot.coreVersion}
-        </Text>
+        <View style={styles.atalhos}>
+          {temDetalhe && (
+            <Atalho texto="De onde vem a estimativa" onPress={() => router.push('/projecao' as Href)} />
+          )}
+          {fonte !== 'demo' && (
+            <>
+              <Atalho texto="Testar uma decisão" onPress={() => router.push('/simular' as Href)} />
+              <Atalho texto="Avisos anteriores" onPress={() => router.push('/historico' as Href)} />
+            </>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function Aviso({ alerta, novo, onPress }: { alerta: AlertJson; novo: boolean; onPress: () => void }) {
+  const cor = severityColor[alerta.severity as Severity];
+  const numero = numeroDoAlerta(alerta);
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.aviso, pressed && styles.pressionado]}>
+      <Text style={[styles.avisoChamada, { color: cor }]}>
+        {CHAMADA[alerta.severity as Severity]}
+        {novo ? ', aviso novo' : ''}
+      </Text>
+      <View style={styles.avisoLinha}>
+        <Text style={styles.avisoTitulo}>{alerta.textTitle ?? alerta.ruleKey}</Text>
+        {numero && (
+          <View style={styles.avisoNumero}>
+            <Volta cor={cor}>
+              <Text style={styles.avisoValor}>{numero.agora}</Text>
+            </Volta>
+          </View>
+        )}
+      </View>
+      <Text style={styles.avisoVer}>
+        Ver o que fazer <Text style={styles.seta}>›</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
+function Atalho({ texto, onPress }: { texto: string; onPress: () => void }): ReactNode {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.atalho, pressed && styles.pressionado]}>
+      <Text style={styles.atalhoTexto}>{texto}</Text>
+      <Text style={styles.seta}>›</Text>
+    </Pressable>
   );
 }
 
@@ -480,9 +442,7 @@ interface Passo {
 }
 
 /** O que falta o dono fazer para o motor girar. Vazio quando tudo pronto. */
-function montarPassos(
-  ind: Record<string, { value?: unknown } | undefined> | null,
-): Passo[] {
+function montarPassos(ind: Record<string, { value?: unknown } | undefined> | null): Passo[] {
   const caixaInformado = (ind?.cash_balance?.value ?? null) !== null;
   return [
     {
@@ -495,13 +455,12 @@ function montarPassos(
 }
 
 /**
- * Card de primeiros passos, RECOLHÍVEL. Nasce fechado (uma linha: título +
- * progresso + chevron) para o cartão de caixa dominar a tela desde a abertura;
- * expande no toque e o estado persiste na sessão. Some inteiro quando tudo pronto
- * (o chamador só o renderiza enquanto há passo pendente).
+ * Primeiros passos, RECOLHÍVEL. Nasce fechado para o número do caixa dominar a
+ * tela; expande no toque e o estado persiste na sessão. Com um passo só, já
+ * mostra o passo direto.
  */
 function PrimeirosPassos({ passos }: { passos: Passo[] }) {
-  const [aberto, setAberto] = useState(primeirosPassosAbertoSessao);
+  const [aberto, setAberto] = useState(primeirosPassosAbertoSessao || passos.length === 1);
   const feitos = passos.filter((p) => p.feito).length;
 
   function alternar() {
@@ -513,90 +472,33 @@ function PrimeirosPassos({ passos }: { passos: Passo[] }) {
   return (
     <View style={styles.passos}>
       <Pressable onPress={alternar} style={({ pressed }) => [styles.passosCab, pressed && styles.pressionado]}>
-        <View style={styles.passosCabTexto}>
-          <Text style={styles.passosTitulo}>Primeiros passos</Text>
-          <Text style={styles.passosProgresso}>
-            {feitos} de {passos.length} concluídos
-          </Text>
-        </View>
-        <Text style={[styles.passosChevron, aberto && styles.passosChevronAberto]}>›</Text>
+        <Text style={styles.passosTitulo}>Primeiro passo</Text>
+        <Text style={styles.nota}>
+          {feitos} de {passos.length}
+        </Text>
       </Pressable>
-
-      {aberto && (
-        <View style={styles.passosLista}>
-          {passos.map((p) => (
-            <Pressable
-              key={p.chave}
-              disabled={p.feito}
-              onPress={() => router.push(p.rota)}
-              style={({ pressed }) => [styles.passoItem, pressed && !p.feito && styles.pressionado]}
-            >
-              {/* concluído: check verde + texto esmaecido, SEM risco (não é cancelado) */}
-              <View style={[styles.passoBolinha, p.feito && styles.passoBolinhaFeita]}>
-                {p.feito ? <Text style={styles.passoCheck}>✓</Text> : null}
-              </View>
-              <Text style={[styles.passoLabel, p.feito && styles.passoLabelFeito]}>{p.label}</Text>
-              {!p.feito && <Text style={styles.passoSeta}>›</Text>}
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {aberto &&
+        passos.map((p) => (
+          <Pressable
+            key={p.chave}
+            disabled={p.feito}
+            onPress={() => router.push(p.rota)}
+            style={({ pressed }) => [styles.passoItem, pressed && !p.feito && styles.pressionado]}
+          >
+            <View style={[styles.caixinha, p.feito && styles.caixinhaFeita]}>{p.feito && <Visto />}</View>
+            <Text style={[styles.passoLabel, p.feito && styles.passoLabelFeito]}>{p.label}</Text>
+            {!p.feito && <Text style={styles.seta}>›</Text>}
+          </Pressable>
+        ))}
     </View>
   );
 }
 
-function Chip({
-  rotulo,
-  tecnico,
-  valor,
-  semDado,
-  tend,
-  ativo,
-  onPress,
-}: {
-  rotulo: string;
-  tecnico?: string;
-  valor: string;
-  semDado?: boolean;
-  tend?: Tend | null;
-  ativo?: boolean;
-  onPress?: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        ativo && styles.chipAtivo,
-        pressed && styles.pressionado,
-      ]}
-    >
-      {/* sem dado ainda: rótulo esmaecido e um traço, nunca um "·" solto */}
-      <Text style={[styles.chipRotulo, semDado && styles.chipTextoVazio]}>{rotulo}</Text>
-      {tecnico ? <Text style={styles.chipTecnico}>{tecnico}</Text> : null}
-      {semDado ? (
-        <Text style={[styles.chipValor, styles.chipTextoVazio]}>-</Text>
-      ) : (
-        <Text style={styles.chipValor}>{valor}</Text>
-      )}
-      {!semDado && tend && (
-        <Text style={[styles.chipTend, { color: tend.bom ? colors.okEscuro : colors.alertaTexto }]}>
-          {tend.seta} {tend.pct}% vs mês passado
-        </Text>
-      )}
-    </Pressable>
-  );
-}
-
-/** Formas cinza com brilho passando, enquanto os dados não chegam. */
+/** Formas com brilho passando, enquanto os dados não chegam. */
 function SkeletonDashboard() {
   const brilho = useSharedValue(0.4);
   useEffect(() => {
-    brilho.value = withRepeat(
-      withTiming(1, { duration: 850, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
+    brilho.value = withRepeat(withTiming(1, { duration: 850, easing: Easing.inOut(Easing.ease) }), -1, true);
   }, [brilho]);
   const estilo = useAnimatedStyle(() => ({ opacity: brilho.value }));
 
@@ -604,423 +506,116 @@ function SkeletonDashboard() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.scroll}>
         <View style={styles.topo}>
-          <PulsoLogo size={26} />
-          <Animated.View style={[styles.skAvatar, estilo]} />
+          <View style={styles.avatar}>
+            <Rosto size={29} pensando />
+          </View>
+          <Text style={styles.data}>Conferindo seus números…</Text>
         </View>
-        <Animated.View style={[styles.skCash, estilo]} />
-        <View style={styles.skChips}>
-          <Animated.View style={[styles.skChip, estilo]} />
-          <Animated.View style={[styles.skChip, estilo]} />
-          <Animated.View style={[styles.skChip, estilo]} />
-        </View>
-        <Animated.View style={[styles.skLinhaTitulo, estilo]} />
-        <Animated.View style={[styles.skAlerta, estilo]} />
-        <Animated.View style={[styles.skAlerta, estilo]} />
+        <Animated.View style={[styles.sk, { width: '78%', height: 30, marginTop: 18 }, estilo]} />
+        <Animated.View style={[styles.sk, { width: '62%', height: 48, marginTop: 20 }, estilo]} />
+        {[0, 1, 2, 3].map((i) => (
+          <Animated.View key={i} style={[styles.sk, { height: 24, marginTop: 26 }, estilo]} />
+        ))}
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
-  scroll: { paddingBottom: 28 },
-  vazio: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 40 },
-  vazioTexto: {
-    fontFamily: fonts.corpo,
-    fontSize: 14,
-    color: colors.cinza,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
-  // secundário: contornado, largura normal (dentro do gutter), mesma altura dos demais botões
-  tentar: {
-    borderWidth: 1.5,
-    borderColor: colors.linha,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginHorizontal: space.group,
-    marginTop: space.group,
-  },
-  tentarTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.mata },
-  configurar: {
-    backgroundColor: colors.vivo,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 28,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  configurarTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: colors.fundo },
+  scroll: { paddingHorizontal: 22, paddingBottom: ESPACO_MENU, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  pressionado: { opacity: 0.75 },
+  corpo: { fontFamily: fonts.corpo, fontSize: 16, lineHeight: 24, color: colors.apoio },
+  apoio: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.apoio },
+  nota: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.apoio },
+  seta: { fontFamily: fonts.corpoMedio, fontSize: 18, color: colors.apoio },
 
-  topo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
+  topo: { flexDirection: 'row', alignItems: 'center', gap: 11, height: 60 },
   avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.mata,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.superficieAlta,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarTexto: { fontFamily: fonts.display, fontSize: 14, color: colors.papel },
+  empresa: { flex: 1, fontFamily: fonts.corpoForte, fontSize: 15, color: colors.texto },
+  data: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
 
-  selo: {
-    alignSelf: 'flex-start',
-    marginHorizontal: 18,
-    marginBottom: 8,
-    backgroundColor: '#FDF3E3',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  seloTexto: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 1, color: colors.alertaTexto },
-
-  offline: {
-    alignSelf: 'flex-start',
-    marginHorizontal: 18,
-    marginBottom: 8,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  offlineTexto: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 0.4, color: colors.cinza },
-
-  diag: {
-    marginHorizontal: 16,
-    marginBottom: 12,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 18,
-    padding: 16,
-    gap: 6,
-  },
-  diagTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  diagBadge: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, alignSelf: 'flex-start' },
-  diagBadgeTexto: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    color: colors.mata, // texto escuro sobre o chip colorido (AA em ok/atenção/crítico)
-    textTransform: 'uppercase',
-  },
-  diagTend: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.3 },
-  diagTitulo: {
-    fontFamily: fonts.display,
-    fontSize: 18,
-    color: colors.tinta,
-    letterSpacing: -0.3,
-    marginTop: 2,
-  },
-  diagCorpo: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.cinza },
-  diagPorque: {
-    fontFamily: fonts.corpoMedio,
-    fontSize: 12,
-    color: colors.mata,
-    marginTop: 2,
-    textDecorationLine: 'underline',
-  },
-  diagDrivers: { marginTop: 6, gap: 4 },
-  diagDriverItem: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.tinta },
-
-  cash: {
-    marginHorizontal: 16,
-    backgroundColor: colors.mata,
-    borderRadius: 20,
-    padding: space.group,
-    gap: space.tight,
-  },
-  cashRotulo: {
-    fontFamily: fonts.mono,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    color: colors.rotuloSobreMata,
-  },
-  cashValor: {
+  momento: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.apoio, marginTop: 14 },
+  recado: { fontFamily: fonts.display, fontSize: 30, lineHeight: 37, letterSpacing: -0.4, color: colors.texto, marginTop: 6 },
+  heroi: {
     fontFamily: fonts.displayBlack,
-    fontSize: 32,
-    color: colors.papel,
-    letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
+    fontSize: 50,
+    lineHeight: 60,
+    letterSpacing: -1.4,
+    color: colors.texto,
+    marginTop: 16,
+    fontVariant: ['lining-nums', 'tabular-nums'],
   },
-  cashDetalhe: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.papelSobreMata },
-  cashVelho: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.alerta, marginTop: 4 },
-  cashPrevistas: {
-    fontFamily: fonts.mono,
-    fontSize: 10,
-    letterSpacing: 0.3,
-    color: colors.rotuloSobreMata,
-  },
-  cashOk: { fontFamily: fonts.corpoForte, color: colors.vivoSobreEscuro },
-  cashRuim: { fontFamily: fonts.corpoForte, color: '#F0A196' },
-  cashTopo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  cashTend: { fontFamily: fonts.corpoMedio, fontSize: 11 },
+  heroiLongo: { fontSize: 38, lineHeight: 48, letterSpacing: -0.9 },
+  saldoVelho: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.alerta, marginTop: space.item },
 
-  // barra de fôlego (autonomia): meio grupo de respiro acima do texto do caixa
-  // a régua do fôlego mora em components/regua-folego.tsx (estilos próprios)
-  verDetalhe: { marginTop: space.tight, alignSelf: 'flex-start' },
-  verDetalheTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.papelSobreMata },
-  momentoLinha: {
-    marginHorizontal: 16,
-    marginTop: space.item,
-    fontFamily: fonts.corpoForte,
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.tinta,
-  },
-  faixa: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-  },
-  faixaTitulo: { flex: 1, fontFamily: fonts.corpoForte, fontSize: 14, color: colors.tinta },
-  faixaChevron: { fontFamily: fonts.display, fontSize: 18, color: colors.cinza },
+  linhas: { marginTop: space.group },
+  linha: { borderBottomWidth: 1, borderBottomColor: colors.linha, paddingVertical: 11 },
+  linhaTopo: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 26 },
+  linhaMarca: { width: 17 },
+  linhaRotulo: { flex: 1, fontFamily: fonts.corpo, fontSize: 16, lineHeight: 23, color: colors.texto },
+  linhaValor: { fontFamily: fonts.display, fontSize: 18, lineHeight: 26, color: colors.texto, fontVariant: ['lining-nums', 'tabular-nums'] },
+  linhaVazia: { color: colors.apoio },
+  linhaExplica: { paddingLeft: 29, paddingTop: 4, gap: 4 },
+  linhaExplicaTexto: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 21, color: colors.apoio },
+  linhaTend: { fontFamily: fonts.corpoMedio, fontSize: 14, lineHeight: 20 },
 
-  legenda: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    marginTop: 2,
-  },
-  legendaTexto: {
-    fontFamily: fonts.mono,
-    fontSize: 9,
-    letterSpacing: 0.5,
-    color: colors.rotuloSobreMata,
-  },
-  pontoRisco: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.tight },
-  pontoRiscoBolha: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#F0A196' },
-  pontoRiscoTexto: {
-    fontFamily: fonts.mono,
-    fontSize: 10,
-    letterSpacing: 0.4,
-    color: '#F0A196',
-  },
+  alertas: { gap: space.item, marginTop: 20 },
+  aviso: { backgroundColor: colors.superficie, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 16, gap: 6 },
+  avisoChamada: { fontFamily: fonts.corpoForte, fontSize: 14, lineHeight: 20 },
+  avisoLinha: { flexDirection: 'row', alignItems: 'center', gap: 28 },
+  avisoTitulo: { flex: 1, fontFamily: fonts.corpoForte, fontSize: 17, lineHeight: 23, color: colors.texto },
+  avisoNumero: { marginRight: 14 },
+  avisoValor: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: colors.texto, fontVariant: ['lining-nums', 'tabular-nums'] },
+  avisoVer: { fontFamily: fonts.corpoForte, fontSize: 15.5, lineHeight: 24, color: colors.texto, marginTop: 6 },
 
-  // chips de indicadores: nova SEÇÃO depois do grupo do caixa (space.section acima)
-  chips: { paddingHorizontal: 16, marginTop: space.section, flexGrow: 0 },
-  chip: {
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginRight: space.tight,
-    // largura folgada: o rótulo cabe inteiro e o próximo card assoma como fatia parcial
-    minWidth: 150,
-  },
-  chipAtivo: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  chipRotulo: { fontFamily: fonts.corpoForte, fontSize: 10.5, letterSpacing: 0.2, color: colors.tinta },
-  chipTecnico: { fontFamily: fonts.mono, fontSize: 8, letterSpacing: 0.6, color: colors.cinza, marginTop: 1 },
-  chipValor: {
-    fontFamily: fonts.display,
-    fontSize: 15,
-    color: colors.tinta,
-    marginTop: 2,
-    fontVariant: ['tabular-nums'],
-  },
-  chipTend: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 0.2, marginTop: 3 },
-  chipTextoVazio: { color: colors.cinza, opacity: 0.55 },
-
-  // ---- Seu segmento (home focada no segmento) ----
   segmento: { marginTop: space.section },
-  segmentoTitulo: {
-    fontFamily: fonts.mono,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    color: colors.cinza,
-    paddingHorizontal: 18,
-    marginBottom: space.tight,
-  },
-  segCard: {
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginRight: space.tight,
-    minWidth: 158,
-    gap: 3,
-  },
-  segCardVazio: { backgroundColor: colors.papel },
-  segCardLabel: { fontFamily: fonts.corpoForte, fontSize: 12, color: colors.tinta },
-  segCardValor: { fontFamily: fonts.display, fontSize: 20, color: colors.mata, fontVariant: ['tabular-nums'] },
-  segCardHint: { fontFamily: fonts.corpo, fontSize: 11, lineHeight: 15, color: colors.cinza },
-  segCardDeclarado: { color: colors.alertaTexto },
-  segMercado: { fontFamily: fonts.corpoMedio, fontSize: 10.5, lineHeight: 14, marginTop: 4 },
-  segPrompt: {
-    marginHorizontal: 16,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.vivo,
-    borderRadius: 12,
-    padding: 14,
-  },
-  segPromptTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.mata, lineHeight: 20 },
+  secao: { fontFamily: fonts.display, fontSize: 20, lineHeight: 27, color: colors.texto },
+  segHint: { fontFamily: fonts.corpo, fontSize: 14, lineHeight: 20, color: colors.apoio },
 
-  explica: {
-    marginHorizontal: 16,
-    marginTop: space.item,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 12,
-    padding: 12,
-    gap: 4,
-  },
-  explicaRotulo: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1, color: colors.cinza },
-  explicaTexto: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 19, color: colors.tinta },
-
-  // ---- primeiros passos (recolhível) ----
-  // bloco herói: separa do cartão de caixa por space.block
-  passos: {
-    marginHorizontal: space.group,
-    marginBottom: space.block,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.vivo,
-    borderRadius: 16,
-    padding: space.group,
-    gap: space.group,
-  },
-  passosCab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.tight },
-  passosCabTexto: { flex: 1, gap: 2 },
-  passosProgresso: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
-  passosChevron: { fontFamily: fonts.display, fontSize: 20, color: colors.cinza },
-  passosChevronAberto: { transform: [{ rotate: '90deg' }] },
-  passosLista: { gap: space.tight },
-  passosTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.tinta, letterSpacing: -0.2 },
-  passosSub: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.cinza, marginBottom: 2 },
-  passoItem: { flexDirection: 'row', alignItems: 'center', gap: space.tight, paddingVertical: space.tight },
-  passoBolinha: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: colors.cinza,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  passoBolinhaFeita: { backgroundColor: colors.vivo, borderColor: colors.vivo },
-  passoCheck: { fontFamily: fonts.corpoForte, fontSize: 11, color: '#FFFFFF' },
-  passoLabel: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.tinta },
-  // concluído: apenas esmaecido (o check verde já sinaliza), sem risco de "cancelado"
-  passoLabelFeito: { color: colors.cinza },
-  passoSeta: { fontFamily: fonts.display, fontSize: 18, color: colors.cinza },
-
-  vazioScroll: { paddingBottom: 28 },
-  vazioBoas: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.tinta,
-    letterSpacing: -0.4,
-    paddingHorizontal: 18,
-    marginBottom: space.item,
-  },
-  vazioTitulo: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.tinta,
-    letterSpacing: -0.4,
-    paddingHorizontal: space.group,
-    marginBottom: space.tight,
-  },
-  vazioSub: {
-    fontFamily: fonts.corpo,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.cinza,
-    paddingHorizontal: space.group,
-  },
-
-  secao: {
-    fontFamily: fonts.display,
-    fontSize: 17,
-    color: colors.tinta,
-    paddingHorizontal: 18,
-    marginTop: space.tight,
-    marginBottom: space.tight,
-    letterSpacing: -0.3,
-  },
-  // faixa de atenção: mesmo grupo do cartão de caixa (space.group acima);
-  // faixas irmãs entre si por space.item.
-  alertas: { paddingHorizontal: 16, gap: space.item, marginTop: space.group },
-  alerta: {
+  atalhos: { marginTop: space.section },
+  atalho: {
     flexDirection: 'row',
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 14,
-    padding: 12,
-    gap: 10,
-  },
-  pressionado: { opacity: 0.9, transform: [{ scale: 0.98 }] },
-  barra: { width: 5, height: 24, borderRadius: 3 },
-  alertaMiolo: { flex: 1, gap: 2 },
-  alertaTituloLinha: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  naoLidoPonto: { width: 8, height: 8, borderRadius: 4 },
-  alertaTitulo: { flex: 1, fontFamily: fonts.displayMedio, fontSize: 14, color: colors.tinta },
-  alertaCorpo: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.cinza },
-
-  // histórico: seção própria (space.section acima)
-  verHistorico: { alignSelf: 'center', paddingVertical: space.item, marginTop: space.section },
-  verHistoricoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.mata },
-  // botão de testar decisão: fecha o grupo do cartão de caixa (space.group acima)
-  simular: {
-    marginHorizontal: 16,
-    marginTop: space.group,
-    backgroundColor: colors.branco,
-    borderWidth: 1,
-    borderColor: colors.vivo,
-    borderRadius: 12,
-    paddingVertical: 12,
     alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 50,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.linha,
   },
-  simularTexto: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.mata },
+  atalhoTexto: { fontFamily: fonts.corpoMedio, fontSize: 16, color: colors.texto },
 
-  rodape: {
-    fontFamily: fonts.mono,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    color: colors.cinza,
-    textAlign: 'center',
-    marginTop: space.section,
+  fala: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.superficieAlta,
+    paddingHorizontal: 20,
+    marginTop: 20,
   },
+  falaTexto: { fontFamily: fonts.corpo, fontSize: 16, color: colors.apoio },
 
-  // esqueleto (carregando)
-  skAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.linha },
-  skCash: { marginHorizontal: 16, height: 150, borderRadius: 20, backgroundColor: colors.linha },
-  skChips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  skChip: { width: 104, height: 46, borderRadius: 12, backgroundColor: colors.linha },
-  skLinhaTitulo: {
-    width: 180,
-    height: 18,
-    borderRadius: 6,
-    backgroundColor: colors.linha,
-    marginHorizontal: 18,
-    marginTop: 6,
-    marginBottom: 12,
-  },
-  skAlerta: { marginHorizontal: 16, height: 64, borderRadius: 14, backgroundColor: colors.linha, marginBottom: 8 },
+  // ---- primeiros passos ----
+  passos: { alignSelf: 'stretch', backgroundColor: colors.superficie, borderRadius: 18, padding: 18, gap: 10, marginTop: space.item },
+  passosCab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  passosTitulo: { fontFamily: fonts.corpoForte, fontSize: 17, color: colors.texto },
+  passoItem: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 },
+  caixinha: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.8, borderColor: colors.apoio, alignItems: 'center', justifyContent: 'center' },
+  caixinhaFeita: { borderColor: colors.vivo },
+  passoLabel: { flex: 1, fontFamily: fonts.corpo, fontSize: 16, lineHeight: 22, color: colors.texto },
+  passoLabelFeito: { color: colors.apoio },
+
+  vazio: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingTop: 40, paddingBottom: ESPACO_MENU, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  tentar: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: space.group },
+  tentarTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.sobreAcao },
+
+  sk: { backgroundColor: colors.superficieAlta, borderRadius: 8 },
 });

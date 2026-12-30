@@ -19,7 +19,7 @@ export default function Enviar() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Enviar seus dados</Text>
         <View style={{ width: 24 }} />
@@ -27,7 +27,7 @@ export default function Enviar() {
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.intro}>
-          Tem vários documentos, de meses diferentes? Envie todos de uma vez. Diga o tipo de cada um —
+          Tem vários documentos, de meses diferentes? Envie todos de uma vez. Diga o tipo de cada um:
           o Ivo lê o que sabe ler e guarda o resto.
         </Text>
 
@@ -45,12 +45,12 @@ export default function Enviar() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 17, color: colors.tinta },
+  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 17, color: colors.texto },
   scroll: { padding: 20, paddingBottom: 40 },
-  intro: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.cinza },
+  intro: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.apoio },
   continuar: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 24 },
-  continuarTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.mata },
+  continuarTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
   pressionado: { opacity: 0.85 },
 });

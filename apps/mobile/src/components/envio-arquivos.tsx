@@ -70,9 +70,9 @@ const TIPO_LABEL: Record<string, string> = Object.fromEntries(TIPOS.map((t) => [
 const labelTipo = (d: string) => TIPO_LABEL[d] ?? 'Extrato bancário';
 
 function dataBR(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const [y, m, d] = iso.slice(0, 10).split('-');
-  return d && m && y ? `${d}/${m}/${y}` : '—';
+  return d && m && y ? `${d}/${m}/${y}` : '-';
 }
 function periodo(a: string | null, b: string | null): string {
   if (!a && !b) return 'Período a apurar';
@@ -137,7 +137,7 @@ export function EnvioArquivos({ aoConcluir }: { aoConcluir?: () => void }) {
         const msg = r.alreadyImported
           ? 'já tinha sido enviado'
           : r.status === 'extracted'
-            ? `li ${r.proposal?.items.length ?? 0} valores — confira abaixo`
+            ? `li ${r.proposal?.items.length ?? 0} valores, confira abaixo`
             : tipo === 'bank_statement'
               ? `lido (${r.rowsImported ?? 0} lançamentos)`
               : 'recebido (leitura automática em breve)';
@@ -200,7 +200,7 @@ export function EnvioArquivos({ aoConcluir }: { aoConcluir?: () => void }) {
         disabled={enviando}
       >
         {enviando ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={colors.sobreAcao} />
         ) : (
           <Text style={styles.botaoTexto}>Escolher arquivos e enviar</Text>
         )}
@@ -213,7 +213,7 @@ export function EnvioArquivos({ aoConcluir }: { aoConcluir?: () => void }) {
           {progresso.map((p, i) => (
             <View key={i} style={styles.progItem}>
               {p.status === 'enviando' ? (
-                <ActivityIndicator size="small" color={colors.cinza} />
+                <ActivityIndicator size="small" color={colors.apoio} />
               ) : (
                 <Ionicons
                   name={p.status === 'ok' ? 'checkmark-circle' : 'alert-circle'}
@@ -243,7 +243,7 @@ export function EnvioArquivos({ aoConcluir }: { aoConcluir?: () => void }) {
         <ActivityIndicator color={colors.vivo} style={{ marginTop: 12 }} />
       ) : itens.length === 0 ? (
         <View style={styles.vazio}>
-          <Ionicons name="cloud-upload-outline" size={26} color={colors.cinza} />
+          <Ionicons name="cloud-upload-outline" size={26} color={colors.apoio} />
           <Text style={styles.vazioTexto}>
             Nenhum arquivo ainda. O que você enviar aparece aqui, com a situação de cada um.
           </Text>
@@ -275,10 +275,10 @@ export function EnvioArquivos({ aoConcluir }: { aoConcluir?: () => void }) {
                     </Pressable>
                   </View>
                 ) : removendo === it.id ? (
-                  <ActivityIndicator color={colors.cinza} />
+                  <ActivityIndicator color={colors.apoio} />
                 ) : (
                   <Pressable onPress={() => setConfirmar(it.id)} hitSlop={10} accessibilityLabel="Remover arquivo">
-                    <Ionicons name="trash-outline" size={20} color={colors.cinza} />
+                    <Ionicons name="trash-outline" size={20} color={colors.apoio} />
                   </Pressable>
                 )}
               </View>
@@ -342,7 +342,7 @@ function CartaoConfirmacao({
   return (
     <View style={styles.cartao}>
       <View style={styles.cartaoTopo}>
-        <Ionicons name="reader-outline" size={18} color={colors.mata} />
+        <Ionicons name="reader-outline" size={18} color={colors.texto} />
         <Text style={styles.cartaoTitulo}>{frase.leu}</Text>
       </View>
       {item.filename ? <Text style={styles.cartaoArquivo} numberOfLines={1}>{item.filename}</Text> : null}
@@ -401,7 +401,7 @@ function CartaoConfirmacao({
         onPress={confirmar}
         disabled={enviando}
       >
-        {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.botaoTexto}>Confirmar</Text>}
+        {enviando ? <ActivityIndicator color={colors.sobreAcao} /> : <Text style={styles.botaoTexto}>Confirmar</Text>}
       </Pressable>
       <Pressable onPress={onDescartar} disabled={enviando} style={styles.descartar} hitSlop={8}>
         <Text style={styles.descartarTexto}>Descartar esta leitura</Text>
@@ -411,57 +411,57 @@ function CartaoConfirmacao({
 }
 
 const styles = StyleSheet.create({
-  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta, marginTop: 8 },
+  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto, marginTop: 8 },
   tipos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  tipo: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: colors.branco },
-  tipoOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  tipoLabel: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
-  tipoLabelOn: { color: colors.mata, fontFamily: fonts.corpoMedio },
-  tipoHint: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: 8 },
+  tipo: { borderWidth: 1.5, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: colors.superficie },
+  tipoOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  tipoLabel: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
+  tipoLabelOn: { color: colors.texto, fontFamily: fonts.corpoMedio },
+  tipoHint: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 8 },
 
-  botao: { backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 14 },
+  botao: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 14 },
   botaoOff: { opacity: 0.6 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: '#FFFFFF' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15.5, color: colors.sobreAcao },
   pressionado: { opacity: 0.85 },
-  multiNota: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza, textAlign: 'center', marginTop: 6 },
+  multiNota: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, textAlign: 'center', marginTop: 6 },
 
-  progresso: { gap: 6, marginTop: 12, backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12 },
+  progresso: { gap: 6, marginTop: 12, backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12 },
   progItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  progNome: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, color: colors.tinta },
-  progMsg: { fontFamily: fonts.corpo, fontSize: 11.5, color: colors.cinza },
+  progNome: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, color: colors.texto },
+  progMsg: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
-  rotuloLista: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.tinta, marginTop: 22 },
+  rotuloLista: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.texto, marginTop: 22 },
   vazio: { alignItems: 'center', gap: 8, paddingVertical: 24 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.cinza, textAlign: 'center', maxWidth: 260, lineHeight: 20 },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.apoio, textAlign: 'center', maxWidth: 260, lineHeight: 20 },
 
   lista: { gap: 10, marginTop: 10 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12 },
-  itemTipo: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.tinta },
-  itemArquivo: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
-  itemMeta: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12 },
+  itemTipo: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.texto },
+  itemArquivo: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
+  itemMeta: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
   badge: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
-  badgeTexto: { fontFamily: fonts.corpoMedio, fontSize: 11 },
+  badgeTexto: { fontFamily: fonts.corpoMedio, fontSize: 13 },
   confirma: { alignItems: 'flex-end', gap: 6 },
   confirmaSim: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.criticoTexto },
-  confirmaNao: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
+  confirmaNao: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   // card de confirmação da extração
-  cartao: { marginTop: 18, backgroundColor: '#F0FBF6', borderWidth: 1.5, borderColor: colors.vivo, borderRadius: 16, padding: 16, gap: 4 },
+  cartao: { marginTop: 18, backgroundColor: colors.vivoFundo, borderWidth: 1.5, borderColor: colors.vivo, borderRadius: 16, padding: 16, gap: 4 },
   cartaoTopo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cartaoTitulo: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.mata },
-  cartaoArquivo: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: 2 },
-  cartaoSub: { fontFamily: fonts.corpo, fontSize: 13, color: colors.tinta, marginTop: 6, lineHeight: 19 },
+  cartaoTitulo: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.texto },
+  cartaoArquivo: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 2 },
+  cartaoSub: { fontFamily: fonts.corpo, fontSize: 13, color: colors.texto, marginTop: 6, lineHeight: 19 },
   linhas: { gap: 10, marginTop: 14 },
   linha: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  linhaLabel: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.tinta },
-  linhaContexto: { fontFamily: fonts.corpo, fontSize: 11.5, color: colors.cinza, marginTop: 2 },
+  linhaLabel: { fontFamily: fonts.corpoMedio, fontSize: 13.5, color: colors.texto },
+  linhaContexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 2 },
   linhaInput: { flex: 1.1, fontSize: 16, paddingVertical: 10 },
-  linhaInputNumero: { fontFamily: fonts.corpoMedio, color: colors.tinta, textAlign: 'right' },
-  avisos: { fontFamily: fonts.corpo, fontSize: 12, color: colors.alertaTexto, marginTop: 10, lineHeight: 17 },
-  totalLinha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#CDEBDD' },
-  totalRotulo: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.tinta },
-  totalValor: { fontFamily: fonts.display, fontSize: 20, color: colors.mata, fontVariant: ['tabular-nums'] },
-  cartaoVira: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: 4 },
+  linhaInputNumero: { fontFamily: fonts.corpoMedio, color: colors.texto, textAlign: 'right' },
+  avisos: { fontFamily: fonts.corpo, fontSize: 13, color: colors.alerta, marginTop: 10, lineHeight: 17 },
+  totalLinha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.linha },
+  totalRotulo: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto },
+  totalValor: { fontFamily: fonts.display, fontSize: 20, color: colors.texto, fontVariant: ['tabular-nums'] },
+  cartaoVira: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 4 },
   descartar: { alignSelf: 'center', marginTop: 10, paddingVertical: 4 },
-  descartarTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
+  descartarTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 });

@@ -32,7 +32,7 @@ import { colors, fonts, space } from '@/theme';
 
 // o servidor grátis "dorme"; o 1º cálculo pode demorar. Mensagens de etapa
 // (sem porcentagem, que seria teatro) enquanto o motor roda (A3).
-const ETAPAS = ['Ligando o monitor…', 'Calculando sua projeção…', 'Quase lá…'];
+const ETAPAS = ['Conferindo seus números…', 'Calculando sua projeção…', 'Quase lá…'];
 
 export default function Configurar() {
   const { token, carregar } = usePulso();
@@ -134,7 +134,7 @@ export default function Configurar() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.cabecalho}>
         <Pressable onPress={() => router.back()} hitSlop={10} style={styles.voltar}>
-          <Ionicons name="chevron-back" size={22} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={22} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Configurar meu caixa</Text>
         <View style={styles.voltar} />
@@ -149,12 +149,12 @@ export default function Configurar() {
           <Text style={styles.titulo}>Dois números e o Ivo já projeta o seu caixa.</Text>
           <Text style={styles.subtitulo}>
             Não precisa de planilha nem de sistema. Com isto, mais as suas Contas a receber e a
-            pagar, o monitor liga na hora.
+            pagar, o Ivo começa na hora.
           </Text>
         </Animated.View>
 
         {carregandoSetup ? (
-          <ActivityIndicator color={colors.mata} style={{ marginTop: space.section }} />
+          <ActivityIndicator color={colors.texto} style={{ marginTop: space.section }} />
         ) : salvando ? (
           <View style={styles.esperando}>
             <Heartbeat color={colors.vivo} width={72} height={26} />
@@ -163,7 +163,7 @@ export default function Configurar() {
           </View>
         ) : (
           <Animated.View entering={FadeInDown.duration(240).delay(60)}>
-            <Text style={styles.label}>QUANTO VOCÊ TEM EM CAIXA HOJE</Text>
+            <Text style={styles.label}>Quanto você tem em caixa hoje</Text>
             <MoneyInput
               valueCents={caixaInicial}
               onChangeCents={(c) => {
@@ -181,7 +181,7 @@ export default function Configurar() {
               <Text style={styles.ajuda}>O que está em conta agora, somando tudo.</Text>
             )}
 
-            <Text style={[styles.label, { marginTop: space.group }]}>CUSTO FIXO POR MÊS</Text>
+            <Text style={[styles.label, { marginTop: space.group }]}>Custo fixo por mês</Text>
             <MoneyInput
               valueCents={custoInicial}
               onChangeCents={(c) => {
@@ -197,15 +197,15 @@ export default function Configurar() {
             ) : avisoCusto ? (
               <Text style={styles.avisoCampo}>{avisoCusto}</Text>
             ) : (
-              <Text style={styles.ajuda}>Aluguel, equipe, impostos — o que sai todo mês.</Text>
+              <Text style={styles.ajuda}>Aluguel, equipe, impostos: o que sai todo mês.</Text>
             )}
 
             <View style={styles.contasNota}>
-              <Ionicons name="receipt-outline" size={18} color={colors.okEscuro} />
+              <Ionicons name="receipt-outline" size={18} color={colors.vivo} />
               <Text style={styles.contasNotaTexto}>
                 {plannedCount > 0
                   ? `${plannedCount} conta(s) a receber/pagar já entram na projeção.`
-                  : 'Com o caixa e o custo fixo, o motor já projeta. Seus recebimentos e pagamentos deixam a projeção ainda mais precisa.'}
+                  : 'Com o caixa e o custo fixo, o Ivo já projeta. Seus recebimentos e pagamentos deixam a projeção ainda mais precisa.'}
               </Text>
             </View>
 
@@ -217,7 +217,7 @@ export default function Configurar() {
               style={({ pressed }) => [styles.botao, (pressed || salvando) && styles.botaoOff]}
             >
               {salvando ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.sobreAcao} size="small" />
               ) : (
                 <Text style={styles.botaoTexto}>Calcular meu caixa</Text>
               )}
@@ -237,11 +237,11 @@ export default function Configurar() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   flex: { flex: 1 },
   esperando: { alignItems: 'center', justifyContent: 'center', gap: space.item, paddingTop: 60 },
-  esperandoMsg: { fontFamily: fonts.display, fontSize: 18, color: colors.tinta, letterSpacing: -0.2 },
-  esperandoSub: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.cinza, textAlign: 'center' },
+  esperandoMsg: { fontFamily: fonts.display, fontSize: 18, color: colors.texto, letterSpacing: -0.2 },
+  esperandoSub: { fontFamily: fonts.corpo, fontSize: 13.5, color: colors.apoio, textAlign: 'center' },
   cabecalho: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -251,13 +251,13 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   voltar: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.tinta },
+  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
   corpo: { paddingHorizontal: 20, paddingBottom: space.block },
   titulo: {
     fontFamily: fonts.display,
     fontSize: 22,
     lineHeight: 28,
-    color: colors.tinta,
+    color: colors.texto,
     letterSpacing: -0.4,
     marginTop: space.tight,
   },
@@ -265,12 +265,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.corpo,
     fontSize: 14,
     lineHeight: 21,
-    color: colors.cinza,
+    color: colors.apoio,
     marginTop: space.tight,
   },
-  label: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, color: colors.cinza, marginTop: space.group },
+  label: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, marginTop: space.group },
   input: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 12,
@@ -278,37 +278,37 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     fontFamily: fonts.display,
     fontSize: 20,
-    color: colors.tinta,
+    color: colors.texto,
     marginTop: space.tight,
     fontVariant: ['tabular-nums'],
   },
-  ajuda: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza, marginTop: space.tight },
-  erroCampo: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.criticoTexto, marginTop: space.tight },
-  avisoCampo: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.alertaTexto, marginTop: space.tight },
+  ajuda: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: space.tight },
+  erroCampo: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.criticoTexto, marginTop: space.tight },
+  avisoCampo: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.alerta, marginTop: space.tight },
   contasNota: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: '#F0FBF6',
+    backgroundColor: colors.vivoFundo,
     borderRadius: 12,
     padding: 12,
     marginTop: space.group,
   },
-  contasNotaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.tinta },
+  contasNotaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.texto },
   erro: { fontFamily: fonts.corpo, fontSize: 13, color: colors.criticoTexto, textAlign: 'center', marginTop: space.group },
   botao: {
-    backgroundColor: colors.vivo,
+    backgroundColor: colors.acao,
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: space.section,
   },
   botaoOff: { opacity: 0.5 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: '#FFFFFF' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.sobreAcao },
   previa: {
     fontFamily: fonts.mono,
-    fontSize: 11.5,
-    color: colors.cinza,
+    fontSize: 13,
+    color: colors.apoio,
     textAlign: 'center',
     marginTop: space.item,
     fontVariant: ['tabular-nums'],

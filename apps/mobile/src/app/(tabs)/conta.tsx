@@ -19,6 +19,8 @@ import { autenticar, biometriaDisponivel, biometriaLigada, definirBiometria } fr
 import { escolherDaGaleria, tirarFoto, type FotoComprimida } from '@/lib/foto-avatar';
 import { dataBR } from '@/lib/format';
 import { toqueLeve, toqueSucesso } from '@/lib/haptic';
+import { ESPACO_MENU } from '@/components/menu-flutuante';
+import { iniciais } from '@/lib/format';
 import { usePulso } from '@/lib/pulso-context';
 import { colors, fonts, severityColor, space, type Severity } from '@/theme';
 
@@ -38,16 +40,8 @@ const FEEDBACK_URL =
   encodeURIComponent('Olá! Tenho um feedback sobre o app do Ivo: ');
 const PRIVACIDADE_URL = 'https://pulso-site.onrender.com/privacidade.html';
 
-/** Iniciais do negócio (até 2 letras) para o avatar. */
-function iniciais(nome: string): string {
-  const limpo = nome.replace(/^Cl[ií]nica\s+/i, '').trim();
-  const partes = limpo.split(/\s+/).filter(Boolean);
-  const letras = (partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1]![0] : '');
-  return letras.toUpperCase() || '·';
-}
-
 export default function Conta() {
-  const { dashboard, fonte, token, sair } = usePulso();
+  const { dashboard, fonte, token, sair, ehAdmin } = usePulso();
   const [assinatura, setAssinatura] = useState<MySubscription | null>(null);
   const [bioDisponivel, setBioDisponivel] = useState(false);
   const [bioLigada, setBioLigada] = useState(false);
@@ -196,7 +190,7 @@ export default function Conta() {
       {/* modo teste de assinatura: tarja permanente, impossível de ignorar */}
       {assinatura?.testMode && (
         <View style={styles.tarjaTeste}>
-          <Ionicons name="flask" size={15} color="#FFFFFF" />
+          <Ionicons name="flask" size={15} color={colors.sobreAcao} />
           <Text style={styles.tarjaTesteTexto}>Modo teste, nenhuma cobrança</Text>
         </View>
       )}
@@ -218,7 +212,7 @@ export default function Conta() {
             )}
             {podeEditarFoto && (
               <View style={styles.avatarCamera}>
-                <Ionicons name="camera" size={12} color={colors.papel} />
+                <Ionicons name="camera" size={12} color={colors.sobreAcao} />
               </View>
             )}
           </Pressable>
@@ -298,6 +292,18 @@ export default function Conta() {
           />
         </View>
 
+        {ehAdmin && (
+          <View style={styles.grupo}>
+            <Linha
+              icon="construct-outline"
+              label="Operação"
+              sub="Empresas, especialista e saúde do sistema"
+              onPress={() => router.push('/operacao' as Href)}
+              ultimo
+            />
+          </View>
+        )}
+
         {/* grupo: ajuda (os relatórios agora vivem na aba Relatórios — item 2.9/2.10) */}
         <View style={styles.grupo}>
           <Linha
@@ -351,7 +357,7 @@ function Linha({
       style={({ pressed }) => [styles.linha, !ultimo && styles.linhaBorda, pressed && onPress && !temToggle && styles.pressionado]}
     >
       <View style={styles.linhaIcone}>
-        <Ionicons name={icon} size={18} color={colors.mata} />
+        <Ionicons name={icon} size={18} color={colors.texto} />
       </View>
       <View style={styles.linhaMiolo}>
         <Text style={styles.linhaLabel}>{label}</Text>
@@ -368,17 +374,17 @@ function Linha({
           onValueChange={onToggle}
           disabled={!onToggle}
           trackColor={{ false: colors.linha, true: colors.vivo }}
-          thumbColor={colors.branco}
+          thumbColor={colors.texto}
         />
       ) : onPress ? (
-        <Ionicons name="chevron-forward" size={18} color={colors.cinza} />
+        <Ionicons name="chevron-forward" size={18} color={colors.apoio} />
       ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   tarjaTeste: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -388,12 +394,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
-  tarjaTesteTexto: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: '#FFFFFF', letterSpacing: 0.2 },
-  scroll: { padding: space.group, gap: space.group },
+  tarjaTesteTexto: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: colors.sobreAcao },
+  scroll: { padding: space.group, paddingBottom: ESPACO_MENU, gap: space.group },
   titulo: {
     fontFamily: fonts.display,
     fontSize: 19,
-    color: colors.tinta,
+    color: colors.texto,
     letterSpacing: -0.3,
     marginBottom: 2,
   },
@@ -403,12 +409,12 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.mata,
+    backgroundColor: colors.superficieAlta,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarFoto: { width: 56, height: 56, borderRadius: 28 },
-  avatarTexto: { fontFamily: fonts.display, fontSize: 20, color: colors.papel },
+  avatarTexto: { fontFamily: fonts.display, fontSize: 20, color: colors.texto },
   avatarCamera: {
     position: 'absolute',
     right: -2,
@@ -418,16 +424,16 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.vivo,
     borderWidth: 2,
-    borderColor: colors.papel,
+    borderColor: colors.fundo,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cabecalhoMiolo: { flex: 1, gap: 2 },
-  cabecalhoNome: { fontFamily: fonts.display, fontSize: 19, color: colors.tinta, letterSpacing: -0.3 },
-  cabecalhoSub: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza },
+  cabecalhoNome: { fontFamily: fonts.display, fontSize: 19, color: colors.texto, letterSpacing: -0.3 },
+  cabecalhoSub: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   grupo: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 16,
@@ -439,33 +445,33 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: colors.papel,
+    backgroundColor: colors.fundo,
     alignItems: 'center',
     justifyContent: 'center',
   },
   linhaMiolo: { flex: 1, gap: 1 },
-  linhaLabel: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.tinta },
-  linhaSub: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
+  linhaLabel: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.texto },
+  linhaSub: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   selo: {
-    backgroundColor: '#F0FBF6',
+    backgroundColor: colors.vivoFundo,
     borderWidth: 1,
     borderColor: colors.vivo,
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
-  seloTexto: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1, color: colors.okEscuro },
+  seloTexto: { fontFamily: fonts.mono, fontSize: 13, color: colors.vivo },
 
-  assinarBtn: { backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
-  assinarBtnTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: '#FFFFFF' },
+  assinarBtn: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  assinarBtnTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.sobreAcao },
   sair: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     borderWidth: 1.5,
-    borderColor: 'rgba(216,80,63,0.4)', // vermelho discreto do "Sair"
+    borderColor: colors.criticoTexto, // vermelho discreto do "Sair"
     borderRadius: 14,
     paddingVertical: 14,
     marginTop: 4,
@@ -474,9 +480,9 @@ const styles = StyleSheet.create({
   sairTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.criticoTexto },
   versao: {
     fontFamily: fonts.mono,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: colors.cinza,
+    fontSize: 13,
+   
+    color: colors.apoio,
     textAlign: 'center',
     marginTop: 4,
   },

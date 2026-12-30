@@ -25,6 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fetchAdminOverview, setAdminTestMode, type AdminOverviewRow, type AdminSummary } from '@/lib/api';
 import { brl } from '@/lib/format';
+import { ESPACO_MENU } from '@/components/menu-flutuante';
 import { usePulso } from '@/lib/pulso-context';
 import { colors, fonts, space } from '@/theme';
 
@@ -119,7 +120,7 @@ export default function Operacao() {
       <ScrollView
         contentContainerStyle={styles.conteudo}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={refresh} tintColor={colors.mata} />}
+        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={refresh} tintColor={colors.texto} />}
       >
         <Text style={styles.titulo}>Operação</Text>
 
@@ -168,7 +169,7 @@ export default function Operacao() {
               value={resumo.subscriptionTestMode}
               onValueChange={alternarTeste}
               trackColor={{ false: colors.linha, true: colors.alerta }}
-              thumbColor={colors.branco}
+              thumbColor={colors.texto}
             />
           </View>
         )}
@@ -198,19 +199,19 @@ export default function Operacao() {
 
         {/* busca por nome ou telefone */}
         <View style={styles.buscaLinha}>
-          <Ionicons name="search" size={16} color={colors.cinza} />
+          <Ionicons name="search" size={16} color={colors.apoio} />
           <TextInput
             style={styles.buscaInput}
             value={busca}
             onChangeText={setBusca}
             placeholder="Buscar por nome ou telefone"
-            placeholderTextColor={colors.cinza}
+            placeholderTextColor={colors.apoio}
             autoCapitalize="none"
             autoCorrect={false}
           />
           {busca.length > 0 && (
             <Pressable onPress={() => setBusca('')} hitSlop={8}>
-              <Ionicons name="close-circle" size={16} color={colors.cinza} />
+              <Ionicons name="close-circle" size={16} color={colors.apoio} />
             </Pressable>
           )}
         </View>
@@ -229,7 +230,7 @@ export default function Operacao() {
           </View>
         ) : linhas === null ? (
           <View style={styles.centro}>
-            <ActivityIndicator color={colors.mata} />
+            <ActivityIndicator color={colors.texto} />
           </View>
         ) : filtradas.length === 0 ? (
           <View style={styles.centro}>
@@ -265,7 +266,7 @@ function Kpi({
       onPress={onPress}
       style={({ pressed }) => [styles.kpi, ativo && styles.kpiAtivo, pressed && styles.pressionado]}
     >
-      <Text style={[styles.kpiValor, alerta && { color: colors.alertaTexto }]} numberOfLines={1}>
+      <Text style={[styles.kpiValor, alerta && { color: colors.alerta }]} numberOfLines={1}>
         {valor}
       </Text>
       <Text style={styles.kpiRotulo}>{rotulo}</Text>
@@ -284,7 +285,7 @@ function FiltroChip({ label, ativo, onPress }: { label: string; ativo: boolean; 
 function Atalho({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.atalho, pressed && styles.pressionado]}>
-      <Ionicons name={icon} size={16} color={colors.mata} />
+      <Ionicons name={icon} size={16} color={colors.texto} />
       <Text style={styles.atalhoTexto}>{label}</Text>
     </Pressable>
   );
@@ -299,7 +300,7 @@ function semDadoTexto(dias: number | null): string {
 function Linha({ c, denso }: { c: AdminOverviewRow; denso: boolean }) {
   // bolinha de status dos dados: verde = já enviou (recente), amarelo = nunca/parado
   const temDadoRecente = c.daysSinceData !== null && c.daysSinceData < PARADO;
-  const corPonto = temDadoRecente ? colors.okEscuro : colors.alerta;
+  const corPonto = temDadoRecente ? colors.vivo : colors.alerta;
 
   return (
     <Pressable
@@ -322,7 +323,7 @@ function Linha({ c, denso }: { c: AdminOverviewRow; denso: boolean }) {
       <View style={styles.metricas}>
         <View style={styles.metrica}>
           <Text
-            style={[styles.metricaValor, c.coverageComplete === 0 && { color: colors.alertaTexto }]}
+            style={[styles.metricaValor, c.coverageComplete === 0 && { color: colors.alerta }]}
             numberOfLines={1}
           >
             {c.coverageTotal > 0 ? `${c.coverageComplete}/${c.coverageTotal}` : '·'}
@@ -339,22 +340,22 @@ function Linha({ c, denso }: { c: AdminOverviewRow; denso: boolean }) {
 function Metrica({ valor, rotulo, alerta }: { valor: number; rotulo: string; alerta?: boolean }) {
   return (
     <View style={styles.metrica}>
-      <Text style={[styles.metricaValor, alerta && { color: colors.alertaTexto }]}>{valor}</Text>
+      <Text style={[styles.metricaValor, alerta && { color: colors.alerta }]}>{valor}</Text>
       <Text style={styles.metricaRotulo}>{rotulo}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
-  conteudo: { padding: 16, paddingBottom: space.block },
-  titulo: { fontFamily: fonts.display, fontSize: 22, color: colors.tinta, letterSpacing: -0.4, marginBottom: space.group },
+  safe: { flex: 1, backgroundColor: colors.fundo },
+  conteudo: { padding: 16, paddingBottom: ESPACO_MENU },
+  titulo: { fontFamily: fonts.display, fontSize: 22, color: colors.texto, letterSpacing: -0.4, marginBottom: space.group },
 
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   kpi: {
     flexGrow: 1,
     flexBasis: '46%',
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 14,
@@ -362,52 +363,52 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 2,
   },
-  kpiAtivo: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  kpiValor: { fontFamily: fonts.display, fontSize: 20, color: colors.tinta, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-  kpiRotulo: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza },
+  kpiAtivo: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  kpiValor: { fontFamily: fonts.display, fontSize: 20, color: colors.texto, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  kpiRotulo: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   testeCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 14,
     padding: 14,
     marginBottom: space.group,
   },
-  testeCardOn: { borderColor: colors.alerta, backgroundColor: '#FDF5E9' },
+  testeCardOn: { borderColor: colors.alerta, backgroundColor: colors.alertaFundo },
   testeMiolo: { flex: 1, gap: 2 },
-  testeTitulo: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.tinta },
-  testeSub: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
+  testeTitulo: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.texto },
+  testeSub: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
-  segCard: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, marginBottom: space.group, gap: space.tight },
-  segTitulo: { fontFamily: fonts.mono, fontSize: 9.5, letterSpacing: 1, color: colors.cinza },
+  segCard: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 14, marginBottom: space.group, gap: space.tight },
+  segTitulo: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
   segLinha: { flexDirection: 'row', justifyContent: 'space-around' },
   segItem: { alignItems: 'center', gap: 2 },
-  segNum: { fontFamily: fonts.display, fontSize: 24, color: colors.tinta, fontVariant: ['tabular-nums'] },
-  segRotulo: { fontFamily: fonts.corpo, fontSize: 12, color: colors.cinza },
+  segNum: { fontFamily: fonts.display, fontSize: 24, color: colors.texto, fontVariant: ['tabular-nums'] },
+  segRotulo: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   atalhos: { flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
   atalho: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
-  atalhoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.mata },
+  atalhoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto },
 
   buscaLinha: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 12,
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: space.group,
   },
-  buscaInput: { flex: 1, fontFamily: fonts.corpo, fontSize: 15, color: colors.tinta, padding: 0 },
+  buscaInput: { flex: 1, fontFamily: fonts.corpo, fontSize: 15, color: colors.texto, padding: 0 },
 
   filtros: { flexGrow: 0, marginBottom: 12 },
   filtrosConteudo: { gap: 8, paddingRight: 8 },
@@ -425,18 +426,18 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingVertical: 7,
     paddingHorizontal: 14,
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
   },
-  filtroChipAtivo: { backgroundColor: colors.mata, borderColor: colors.mata },
-  filtroChipTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.cinza },
-  filtroChipTextoAtivo: { color: colors.papel },
+  filtroChipAtivo: { backgroundColor: colors.acao, borderColor: colors.acao },
+  filtroChipTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio },
+  filtroChipTextoAtivo: { color: colors.sobreAcao },
 
   centro: { paddingVertical: 60, alignItems: 'center', justifyContent: 'center' },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center' },
 
   lista: { gap: space.item },
   item: {
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 14,
@@ -446,12 +447,12 @@ const styles = StyleSheet.create({
   itemDenso: { flexDirection: 'row', alignItems: 'center' },
   itemMiolo: { flex: 1, gap: 4 },
   nomeLinha: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  nome: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.tinta, flexShrink: 1 },
+  nome: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto, flexShrink: 1 },
   demo: {
     fontFamily: fonts.mono,
-    fontSize: 9,
-    letterSpacing: 0.8,
-    color: colors.cinza,
+    fontSize: 13,
+   
+    color: colors.apoio,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 4,
@@ -460,12 +461,12 @@ const styles = StyleSheet.create({
   },
   statusLinha: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ponto: { width: 8, height: 8, borderRadius: 4 },
-  semDado: { fontFamily: fonts.corpo, fontSize: 12.5, color: colors.cinza },
+  semDado: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio },
 
   metricas: { flexDirection: 'row', gap: 18 },
   metrica: { alignItems: 'center' },
-  metricaValor: { fontFamily: fonts.display, fontSize: 16, color: colors.tinta },
-  metricaRotulo: { fontFamily: fonts.mono, fontSize: 8.5, letterSpacing: 0.4, color: colors.cinza },
+  metricaValor: { fontFamily: fonts.display, fontSize: 16, color: colors.texto },
+  metricaRotulo: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
 
   pressionado: { opacity: 0.7 },
 });

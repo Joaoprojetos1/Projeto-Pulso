@@ -1,9 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, Tabs, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
+import { MenuFlutuante } from '@/components/menu-flutuante';
 import { usePulso } from '@/lib/pulso-context';
-import { colors, fonts } from '@/theme';
+import { colors } from '@/theme';
 
 export default function TabsLayout() {
   const { ehAdmin, assinatura, fonte, logado, cadastroCompleto, onboardingPasso } = usePulso();
@@ -37,34 +37,24 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={(props) => <MenuFlutuante {...props} />}
       screenOptions={{
         headerShown: false,
         // troca de aba com um leve fade em vez de corte seco
         animation: 'fade',
-        tabBarActiveTintColor: colors.vivo,
-        tabBarInactiveTintColor: colors.cinza,
-        tabBarStyle: {
-          backgroundColor: colors.branco,
-          borderTopColor: colors.linha,
-        },
-        tabBarLabelStyle: { fontFamily: fonts.corpoMedio, fontSize: 11 },
-        sceneStyle: { backgroundColor: colors.papel },
+        sceneStyle: { backgroundColor: colors.fundo },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: 'Início',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="relatorios"
         options={{
           title: 'Relatórios',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart-outline" size={size} color={color} />
-          ),
         }}
       />
       {/* Contas (cadastro manual a pagar/receber): removida da barra por decisão
@@ -77,50 +67,29 @@ export default function TabsLayout() {
         options={{
           title: 'Contas',
           href: null,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="receipt-outline" size={size} color={color} />
-          ),
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
           title: 'Ivo IA',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="chatbubble-ellipses-outline" size={size} color={color} />
-          ),
         }}
       />
       <Tabs.Screen
         name="dados"
         options={{
           title: 'Dados',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="folder-open-outline" size={size} color={color} />
-          ),
         }}
       />
       <Tabs.Screen
         name="conta"
         options={{
           title: 'Conta',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-circle-outline" size={size} color={color} />
-          ),
         }}
       />
-      {/* Operação: só aparece para operadores (admin). Para os demais o href é
-          null, então a aba nem existe. A tela também se protege ao abrir. */}
-      <Tabs.Screen
-        name="operacao"
-        options={{
-          title: 'Operação',
-          href: ehAdmin ? ('/operacao' as Href) : null,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="construct-outline" size={size} color={color} />
-          ),
-        }}
-      />
+      {/* Operação (só admin): entra pela Conta, para o menu ficar com as cinco
+          áreas do dono. A tela também se protege ao abrir. */}
+      <Tabs.Screen name="operacao" options={{ title: 'Operação', href: null }} />
     </Tabs>
   );
 }

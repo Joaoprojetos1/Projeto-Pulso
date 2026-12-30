@@ -48,7 +48,7 @@ export default function Planos() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topo}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={24} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Planos</Text>
         <View style={{ width: 24 }} />
@@ -62,7 +62,7 @@ export default function Planos() {
         )}
 
         {planos === null ? (
-          <ActivityIndicator color={colors.mata} style={{ marginTop: space.section }} />
+          <ActivityIndicator color={colors.texto} style={{ marginTop: space.section }} />
         ) : (
           <>
             {planos.map((p) => (
@@ -111,7 +111,7 @@ function PlanoCard({ plano, token, onSalvo }: { plano: AdminPlan; token: string;
       </View>
 
       <Text style={styles.rotulo}>Nome</Text>
-      <TextInput style={styles.input} value={nome} onChangeText={setNome} placeholderTextColor={colors.cinza} />
+      <TextInput style={styles.input} value={nome} onChangeText={setNome} placeholderTextColor={colors.apoio} />
 
       <Text style={styles.rotulo}>Preço por mês</Text>
       <MoneyInput valueCents={plano.priceCents} onChangeCents={setPreco} style={styles.money} />
@@ -122,11 +122,11 @@ function PlanoCard({ plano, token, onSalvo }: { plano: AdminPlan; token: string;
         value={limite}
         onChangeText={setLimite}
         keyboardType="number-pad"
-        placeholderTextColor={colors.cinza}
+        placeholderTextColor={colors.apoio}
       />
 
       <Pressable onPress={salvar} disabled={salvando} style={({ pressed }) => [styles.botao, pressed && styles.pressionado]}>
-        {salvando ? <ActivityIndicator color={colors.branco} size="small" /> : <Text style={styles.botaoTexto}>Salvar</Text>}
+        {salvando ? <ActivityIndicator color={colors.sobreAcao} size="small" /> : <Text style={styles.botaoTexto}>Salvar</Text>}
       </Pressable>
     </View>
   );
@@ -164,13 +164,13 @@ function NovoPlano({ token, onCriado }: { token: string; onCriado: (m: string) =
     <View style={styles.card}>
       <Text style={styles.novoTitulo}>Criar novo plano</Text>
       <Text style={styles.rotulo}>Identificador (sem espaços, ex.: basico)</Text>
-      <TextInput style={styles.input} value={id} onChangeText={setId} autoCapitalize="none" placeholder="basico" placeholderTextColor={colors.cinza} />
+      <TextInput style={styles.input} value={id} onChangeText={setId} autoCapitalize="none" placeholder="basico" placeholderTextColor={colors.apoio} />
       <Text style={styles.rotulo}>Nome</Text>
-      <TextInput style={styles.input} value={nome} onChangeText={setNome} placeholder="Básico" placeholderTextColor={colors.cinza} />
+      <TextInput style={styles.input} value={nome} onChangeText={setNome} placeholder="Básico" placeholderTextColor={colors.apoio} />
       <Text style={styles.rotulo}>Preço por mês</Text>
       <MoneyInput valueCents={preco} onChangeCents={setPreco} style={styles.money} placeholder="R$ 0,00" />
       <Text style={styles.rotulo}>Interações com a IA por mês</Text>
-      <TextInput style={styles.input} value={limite} onChangeText={setLimite} keyboardType="number-pad" placeholder="30" placeholderTextColor={colors.cinza} />
+      <TextInput style={styles.input} value={limite} onChangeText={setLimite} keyboardType="number-pad" placeholder="30" placeholderTextColor={colors.apoio} />
       <Pressable onPress={criar} disabled={!pode} style={({ pressed }) => [styles.botao, (pressed || !pode) && styles.pressionado]}>
         <Text style={styles.botaoTexto}>Criar plano</Text>
       </Pressable>
@@ -179,31 +179,31 @@ function NovoPlano({ token, onCriado }: { token: string; onCriado: (m: string) =
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.tinta },
+  tituloTopo: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 17, color: colors.texto },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.cinza, textAlign: 'center' },
+  vazioTexto: { fontFamily: fonts.corpo, fontSize: 14, color: colors.apoio, textAlign: 'center' },
   conteudo: { padding: 16, gap: space.item, paddingBottom: space.block },
 
-  aviso: { backgroundColor: '#F0FBF6', borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
-  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.okEscuro },
+  aviso: { backgroundColor: colors.vivoFundo, borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
+  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.vivo },
 
-  card: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 4 },
+  card: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 14, padding: 16, gap: 4 },
   cardInativo: { opacity: 0.6 },
   cardTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  cardId: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.4, color: colors.cinza },
+  cardId: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.4, color: colors.apoio },
   toggle: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 12 },
-  toggleOn: { borderColor: colors.vivo, backgroundColor: '#F0FBF6' },
-  toggleTexto: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.cinza },
-  toggleTextoOn: { color: colors.okEscuro },
-  novoTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.tinta, marginBottom: 4 },
+  toggleOn: { borderColor: colors.vivo, backgroundColor: colors.vivoFundo },
+  toggleTexto: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.apoio },
+  toggleTextoOn: { color: colors.vivo },
+  novoTitulo: { fontFamily: fonts.display, fontSize: 16, color: colors.texto, marginBottom: 4 },
 
-  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.cinza, marginTop: space.tight },
-  input: { borderWidth: 1, borderColor: colors.linha, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, fontFamily: fonts.corpo, fontSize: 15, color: colors.tinta, backgroundColor: colors.papel, marginTop: 4 },
+  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 12, color: colors.apoio, marginTop: space.tight },
+  input: { borderWidth: 1, borderColor: colors.linha, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, fontFamily: fonts.corpo, fontSize: 15, color: colors.texto, backgroundColor: colors.fundo, marginTop: 4 },
   money: { marginTop: 4, fontSize: 16, paddingVertical: 10 },
 
-  botao: { backgroundColor: colors.mata, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: space.group },
-  botaoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.branco },
+  botao: { backgroundColor: colors.acao, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: space.group },
+  botaoTexto: { fontFamily: fonts.corpoForte, fontSize: 14, color: colors.sobreAcao },
   pressionado: { opacity: 0.7 },
 });

@@ -14,15 +14,11 @@ import { colors } from '@/theme';
 interface Props {
   /** Altura das letras do wordmark (equivale ao antigo font-size). */
   size?: number;
-  /** Cor das letras. O check é sempre o verde da marca (tom conforme o fundo). */
+  /** Cor das letras. O check é sempre o verde da marca. */
   color?: string;
 }
 
-/** Cores de letra que indicam fundo escuro: o check usa o verde p/ fundo escuro. */
-const LETRAS_CLARAS: string[] = [colors.papel, colors.branco, colors.papelSobreMata];
-
-export function PulsoLogo({ size = 34, color = colors.tinta }: Props) {
-  const check = LETRAS_CLARAS.includes(color) ? colors.vivoSobreEscuro : colors.vivo;
+export function PulsoLogo({ size = 34, color = colors.texto }: Props) {
   // glifo canônico: 260 de largura x 100 de altura (+ overshoot do check)
   const width = size * 2.92;
   const height = size * 1.36;
@@ -34,7 +30,7 @@ export function PulsoLogo({ size = 34, color = colors.tinta }: Props) {
         <Path
           d="M52 46 L86 88 L134 -8"
           fill="none"
-          stroke={check}
+          stroke={colors.vivo}
           strokeWidth={20}
           strokeLinecap="butt"
           strokeLinejoin="miter"

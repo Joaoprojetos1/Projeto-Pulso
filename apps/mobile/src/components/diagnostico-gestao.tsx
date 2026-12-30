@@ -22,14 +22,14 @@ import { colors, fonts, space } from '@/theme';
 type Modo = 'intro' | 'perguntas' | 'resultado';
 
 const OPCOES: { valor: SurveyAnswerValue; rotulo: string; cor: string }[] = [
-  { valor: 'sim', rotulo: 'Sim', cor: colors.okEscuro },
+  { valor: 'sim', rotulo: 'Sim', cor: colors.vivo },
   { valor: 'parcial', rotulo: 'Em parte', cor: colors.alerta },
   { valor: 'nao', rotulo: 'Não', cor: colors.critico },
 ];
 
 /** Cor da barra pela pontuação (verde bom, laranja médio, vermelho baixo). */
 function corPontuacao(score: number): string {
-  if (score >= 70) return colors.okEscuro;
+  if (score >= 70) return colors.vivo;
   if (score >= 40) return colors.alerta;
   return colors.critico;
 }
@@ -109,7 +109,7 @@ export function DiagnosticoGestao({
   const respondidas = survey ? survey.questions.filter((q) => respostas[q.id]).length : 0;
 
   if (carregando) {
-    return <ActivityIndicator color={colors.mata} style={{ marginTop: space.section }} />;
+    return <ActivityIndicator color={colors.texto} style={{ marginTop: space.section }} />;
   }
   if (!token) {
     return (
@@ -160,7 +160,7 @@ function Intro({ total, extra, onComecar }: { total: number; extra?: string; onC
         <Text style={styles.titulo}>Responda {total} perguntas rápidas sobre a sua gestão.</Text>
         <Text style={styles.subtitulo}>
           {extra ??
-            'Leva uns 3 minutos. No fim, o Ivo mostra onde você está mais forte, onde está mais frágil e o que atacar primeiro — sem precisar enviar nenhum arquivo.'}
+            'Leva uns 3 minutos. No fim, o Ivo mostra onde você está mais forte, onde está mais frágil e o que atacar primeiro, sem precisar enviar nenhum arquivo.'}
         </Text>
       </Animated.View>
       <Pressable onPress={onComecar} style={({ pressed }) => [styles.botao, pressed && styles.botaoOff]}>
@@ -209,7 +209,7 @@ function Perguntas({
 
       <ScrollView contentContainerStyle={styles.corpo}>
         <Text style={styles.contador}>Pergunta {i + 1} de {total}</Text>
-        <Text style={styles.blocoTag}>{bloco.toUpperCase()}</Text>
+        <Text style={styles.blocoTag}>{bloco}</Text>
 
         <Animated.Text key={q.id} entering={FadeIn.duration(200)} style={styles.pergunta}>
           {q.text}
@@ -225,7 +225,7 @@ function Perguntas({
                 style={[styles.opcao, sel && { borderColor: o.cor, backgroundColor: o.cor + '18' }]}
               >
                 <View style={[styles.bolinha, { borderColor: o.cor }, sel && { backgroundColor: o.cor }]} />
-                <Text style={[styles.opcaoTexto, sel && { color: colors.tinta }]}>{o.rotulo}</Text>
+                <Text style={[styles.opcaoTexto, sel && { color: colors.texto }]}>{o.rotulo}</Text>
               </Pressable>
             );
           })}
@@ -235,7 +235,7 @@ function Perguntas({
 
         {tudoRespondido ? (
           <Pressable onPress={onFinalizar} disabled={salvando} style={({ pressed }) => [styles.botao, (pressed || salvando) && styles.botaoOff]}>
-            {salvando ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.botaoTexto}>Ver meu resultado</Text>}
+            {salvando ? <ActivityIndicator color={colors.sobreAcao} size="small" /> : <Text style={styles.botaoTexto}>Ver meu resultado</Text>}
           </Pressable>
         ) : primeiraPendente >= 0 && escolhida ? (
           // já respondeu ESTA, mas ainda faltam outras: diz quantas e leva até lá
@@ -265,7 +265,7 @@ function Resultado({
   return (
     <ScrollView contentContainerStyle={styles.corpo}>
       <Animated.View entering={FadeInDown.duration(240)} style={styles.scoreCard}>
-        <Text style={styles.scoreLabel}>SUA GESTÃO HOJE</Text>
+        <Text style={styles.scoreLabel}>Sua gestão hoje</Text>
         <Text style={styles.scoreNum}>{r.overall ?? '·'}<Text style={styles.scoreDe}> / 100</Text></Text>
         <Text style={styles.devolutiva}>{survey.devolutiva}</Text>
       </Animated.View>
@@ -317,7 +317,7 @@ function Resultado({
 function Aviso({ texto }: { texto: string }) {
   return (
     <View style={styles.avisoBox}>
-      <Ionicons name="information-circle-outline" size={20} color={colors.cinza} />
+      <Ionicons name="information-circle-outline" size={20} color={colors.apoio} />
       <Text style={styles.avisoTexto}>{texto}</Text>
     </View>
   );
@@ -326,45 +326,45 @@ function Aviso({ texto }: { texto: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   corpo: { paddingHorizontal: 20, paddingBottom: space.block },
-  titulo: { fontFamily: fonts.display, fontSize: 23, lineHeight: 29, color: colors.tinta, letterSpacing: -0.4, marginTop: space.group },
-  subtitulo: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 22, color: colors.cinza, marginTop: space.item },
+  titulo: { fontFamily: fonts.display, fontSize: 23, lineHeight: 29, color: colors.texto, letterSpacing: -0.4, marginTop: space.group },
+  subtitulo: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 22, color: colors.apoio, marginTop: space.item },
   // progresso
   barraFundo: { height: 4, backgroundColor: colors.linha, marginHorizontal: 20, borderRadius: 2, marginTop: 4 },
   barraCheia: { height: 4, backgroundColor: colors.vivo, borderRadius: 2 },
-  contador: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 0.5, color: colors.cinza, marginTop: space.section },
-  blocoTag: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.2, color: colors.vivo, marginTop: 6 },
-  pergunta: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: colors.tinta, letterSpacing: -0.3, marginTop: space.item },
+  contador: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, marginTop: space.section },
+  blocoTag: { fontFamily: fonts.mono, fontSize: 13, color: colors.vivo, marginTop: 6 },
+  pergunta: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: colors.texto, letterSpacing: -0.3, marginTop: space.item },
   opcoes: { gap: space.item, marginTop: space.section },
-  opcao: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.branco, borderWidth: 1.5, borderColor: colors.linha, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 16 },
+  opcao: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.superficie, borderWidth: 1.5, borderColor: colors.linha, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 16 },
   bolinha: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
-  opcaoTexto: { fontFamily: fonts.corpoForte, fontSize: 16, color: colors.tinta },
+  opcaoTexto: { fontFamily: fonts.corpoForte, fontSize: 16, color: colors.texto },
   erro: { fontFamily: fonts.corpo, fontSize: 13, color: colors.criticoTexto, textAlign: 'center', marginTop: space.group },
-  botao: { backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: space.section },
+  botao: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: space.section },
   botaoOff: { opacity: 0.5 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: '#FFFFFF' },
-  botaoSec: { borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: space.section, borderWidth: 1, borderColor: colors.linha, backgroundColor: colors.branco },
-  botaoSecTexto: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.tinta },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.sobreAcao },
+  botaoSec: { borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: space.section, borderWidth: 1, borderColor: colors.linha, backgroundColor: colors.superficie },
+  botaoSecTexto: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.texto },
   revisar: { alignItems: 'center', paddingVertical: 12, marginTop: space.item },
-  revisarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.cinza },
+  revisarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.apoio },
   // resultado
-  scoreCard: { backgroundColor: colors.mata, borderRadius: 18, padding: 22, marginTop: space.group },
-  scoreLabel: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.4, color: colors.rotuloSobreMata },
-  scoreNum: { fontFamily: fonts.displayBlack, fontSize: 52, color: colors.branco, letterSpacing: -1.5, marginTop: 2, fontVariant: ['tabular-nums'] },
-  scoreDe: { fontFamily: fonts.displayMedio, fontSize: 20, color: colors.papelSobreMata },
-  devolutiva: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 22, color: colors.papelSobreMata, marginTop: space.item },
-  secao: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1.2, color: colors.cinza, marginTop: space.section, marginBottom: space.tight },
+  scoreCard: { backgroundColor: colors.superficie, borderRadius: 18, padding: 22, marginTop: space.group },
+  scoreLabel: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio },
+  scoreNum: { fontFamily: fonts.displayBlack, fontSize: 52, color: colors.texto, letterSpacing: -1.5, marginTop: 2, fontVariant: ['tabular-nums'] },
+  scoreDe: { fontFamily: fonts.displayMedio, fontSize: 20, color: colors.apoio },
+  devolutiva: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 22, color: colors.apoio, marginTop: space.item },
+  secao: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, marginTop: space.section, marginBottom: space.tight },
   blocoLinha: { marginTop: space.item },
   blocoTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  blocoNome: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.tinta },
-  blocoScore: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.tinta, fontVariant: ['tabular-nums'] },
+  blocoNome: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto },
+  blocoScore: { fontFamily: fonts.displayMedio, fontSize: 14, color: colors.texto, fontVariant: ['tabular-nums'] },
   barraFundoFina: { height: 6, backgroundColor: colors.linha, borderRadius: 3 },
   barraCheiaFina: { height: 6, borderRadius: 3 },
-  focoBox: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: colors.branco, borderRadius: 14, borderWidth: 1, borderColor: colors.linha, padding: 14, marginTop: space.item },
+  focoBox: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: colors.superficie, borderRadius: 14, borderWidth: 1, borderColor: colors.linha, padding: 14, marginTop: space.item },
   focoNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  focoNumTexto: { fontFamily: fonts.display, fontSize: 14, color: colors.branco },
-  focoTitulo: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.tinta },
-  focoTexto: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.cinza, marginTop: 2 },
-  previa: { fontFamily: fonts.mono, fontSize: 11, color: colors.cinza, textAlign: 'center', marginTop: space.group },
-  avisoBox: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.branco, borderRadius: 12, borderWidth: 1, borderColor: colors.linha, padding: 16, marginTop: space.section },
-  avisoTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.tinta },
+  focoNumTexto: { fontFamily: fonts.display, fontSize: 14, color: colors.sobreAcao },
+  focoTitulo: { fontFamily: fonts.corpoForte, fontSize: 15, color: colors.texto },
+  focoTexto: { fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.apoio, marginTop: 2 },
+  previa: { fontFamily: fonts.mono, fontSize: 13, color: colors.apoio, textAlign: 'center', marginTop: space.group },
+  avisoBox: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.superficie, borderRadius: 12, borderWidth: 1, borderColor: colors.linha, padding: 16, marginTop: space.section },
+  avisoTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 20, color: colors.texto },
 });

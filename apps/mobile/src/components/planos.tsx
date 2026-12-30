@@ -30,7 +30,7 @@ export interface PlanosProps {
 export function TarjaModoTeste() {
   return (
     <View style={styles.tarjaTeste}>
-      <Ionicons name="flask" size={15} color="#FFFFFF" />
+      <Ionicons name="flask" size={15} color={colors.sobreAcao} />
       <Text style={styles.tarjaTesteTexto}>Modo teste, nenhuma cobrança</Text>
     </View>
   );
@@ -104,7 +104,7 @@ export function Planos({ aoAtivar }: PlanosProps) {
       )}
 
       {planos === null ? (
-        <ActivityIndicator color={colors.mata} style={{ marginTop: space.section }} />
+        <ActivityIndicator color={colors.texto} style={{ marginTop: space.section }} />
       ) : (
         planos.map((p) => {
           const atual = jaAtivo && assinatura?.planId === p.id;
@@ -112,14 +112,14 @@ export function Planos({ aoAtivar }: PlanosProps) {
             <View key={p.id} style={[styles.plano, atual && styles.planoAtual]}>
               <View style={styles.planoTopo}>
                 <Text style={styles.planoNome}>{p.name}</Text>
-                {atual && <Text style={styles.selo}>SEU PLANO</Text>}
+                {atual && <Text style={styles.selo}>Seu plano</Text>}
               </View>
               <Text style={styles.planoPreco}>
                 {brl(p.priceCents)}
                 <Text style={styles.planoMes}> /mês</Text>
               </Text>
               <View style={styles.beneficios}>
-                <Beneficio texto="Monitor de caixa e alertas antes do aperto" />
+                <Beneficio texto="Caixa acompanhado e avisos antes do aperto" />
                 <Beneficio texto={`${p.chatLimitMonthly} conversas com a IA por mês`} />
                 <Beneficio texto="Contas a pagar e a receber, e o simulador" />
               </View>
@@ -144,7 +144,7 @@ export function Planos({ aoAtivar }: PlanosProps) {
           style={({ pressed }) => [styles.jaPaguei, pressed && styles.pressionado]}
         >
           {verificando ? (
-            <ActivityIndicator color={colors.mata} size="small" />
+            <ActivityIndicator color={colors.texto} size="small" />
           ) : (
             <Text style={styles.jaPagueiTexto}>Já paguei, atualizar</Text>
           )}
@@ -157,7 +157,7 @@ export function Planos({ aoAtivar }: PlanosProps) {
 function Beneficio({ texto }: { texto: string }) {
   return (
     <View style={styles.beneficio}>
-      <Ionicons name="checkmark" size={16} color={colors.okEscuro} />
+      <Ionicons name="checkmark" size={16} color={colors.vivo} />
       <Text style={styles.beneficioTexto}>{texto}</Text>
     </View>
   );
@@ -174,27 +174,27 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
-  tarjaTesteTexto: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: '#FFFFFF', letterSpacing: 0.2 },
+  tarjaTesteTexto: { fontFamily: fonts.corpoForte, fontSize: 13.5, color: colors.sobreAcao },
 
-  aviso: { backgroundColor: '#F0FBF6', borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
-  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.okEscuro, lineHeight: 19 },
+  aviso: { backgroundColor: colors.vivoFundo, borderWidth: 1, borderColor: colors.vivo, borderRadius: 12, padding: 12 },
+  avisoTexto: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.vivo, lineHeight: 19 },
 
-  plano: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 16, padding: 18, gap: 6 },
+  plano: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 16, padding: 18, gap: 6 },
   planoAtual: { borderColor: colors.vivo, borderWidth: 1.5 },
   planoTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  planoNome: { fontFamily: fonts.display, fontSize: 18, color: colors.tinta },
-  selo: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1, color: colors.okEscuro, backgroundColor: '#F0FBF6', borderWidth: 1, borderColor: colors.vivo, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  planoPreco: { fontFamily: fonts.display, fontSize: 24, color: colors.tinta, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-  planoMes: { fontFamily: fonts.corpo, fontSize: 13, color: colors.cinza, letterSpacing: 0 },
+  planoNome: { fontFamily: fonts.display, fontSize: 18, color: colors.texto },
+  selo: { fontFamily: fonts.mono, fontSize: 13, color: colors.vivo, backgroundColor: colors.vivoFundo, borderWidth: 1, borderColor: colors.vivo, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  planoPreco: { fontFamily: fonts.display, fontSize: 24, color: colors.texto, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  planoMes: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, letterSpacing: 0 },
   beneficios: { gap: 6, marginTop: 6, marginBottom: 4 },
   beneficio: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  beneficioTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 19, color: colors.tinta },
+  beneficioTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 19, color: colors.texto },
 
-  botao: { backgroundColor: colors.vivo, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
-  botaoOff: { backgroundColor: colors.papel, borderWidth: 1, borderColor: colors.linha },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: '#FFFFFF' },
+  botao: { backgroundColor: colors.acao, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
+  botaoOff: { backgroundColor: colors.fundo, borderWidth: 1, borderColor: colors.linha },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.sobreAcao },
 
-  jaPaguei: { borderWidth: 1.5, borderColor: colors.mata, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 6 },
-  jaPagueiTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.mata },
+  jaPaguei: { borderWidth: 1.5, borderColor: colors.apoio, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 6 },
+  jaPagueiTexto: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
   pressionado: { opacity: 0.8 },
 });

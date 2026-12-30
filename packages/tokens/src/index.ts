@@ -25,40 +25,52 @@ export const color = {
   criticoTexto: '#B23A2B', // crítico quando for TEXTO pequeno sobre fundo claro
 } as const;
 
-/** Mapa semântico. Use ESTES nomes na UI, nunca o hex cru. */
+/** O app no escuro (29/12/2026). Espelhado em apps/mobile/src/theme.ts. */
+export const escuro = {
+  fundo: '#17171B',
+  superficie: '#212127',
+  superficieAlta: '#2D2D34',
+  ligado: '#45454F',
+  linha: '#3A3A43',
+  texto: '#F5F4F2',
+  apoio: '#A9ADB6',
+  acao: '#F5F4F2',
+  sobreAcao: '#17171B',
+  vivo: color.acentoClaro,
+  vivoFundo: '#1D302D',
+  alerta: '#EBA83A',
+  alertaFundo: '#322A1C',
+  critico: '#EC6A57',
+  criticoTexto: '#FF9C8A',
+  criticoFundo: '#382321',
+} as const;
+
+/** Mapa semântico do app. Use ESTES nomes na UI, nunca o hex cru. */
 export const semantic = {
-  bg: color.papel,
-  surface: color.branco,
-  surfaceInverse: color.letras,
-  textPrimary: color.tinta,
-  textSecondary: color.descritor,
-  textOnDark: color.papel,
-  border: color.linha,
-  brand: color.letras,
-  accent: color.acento,
-  accentOnDark: color.acentoClaro,
-  positive: color.acento,
-  warning: color.alerta,
-  critical: color.critico,
+  bg: escuro.fundo,
+  surface: escuro.superficie,
+  surfaceRaised: escuro.superficieAlta,
+  textPrimary: escuro.texto,
+  textSecondary: escuro.apoio,
+  border: escuro.linha,
+  action: escuro.acao,
+  onAction: escuro.sobreAcao,
+  positive: escuro.vivo,
+  warning: escuro.alerta,
+  critical: escuro.critico,
 } as const;
 
 /** Severidade -> cor. O motor de regras devolve a severidade; a UI mapeia aqui. */
 export const severityColor = {
-  ok: color.acento,
-  warn: color.alerta,
-  critical: color.critico,
+  ok: escuro.vivo,
+  warn: escuro.alerta,
+  critical: escuro.critico,
 } as const;
 
 export const font = {
-  // A fonte DEFINITIVA da marca é a Objektiv VF (ainda não licenciada).
-  // Enquanto a licença não sai, a substituta provisória é a Manrope.
-  // A troca é UMA linha: mude `display` aqui (e o espelho em
-  // apps/mobile/src/theme.ts) quando a Objektiv VF chegar.
-  display: 'Manrope', // títulos, wordmark — PROVISÓRIA (definitiva: Objektiv VF)
-  body: 'Figtree', // corpo
-  mono: 'IBM Plex Mono', // rótulos, dados, datas (só no app, uso interno)
+  display: 'Besley', // títulos e números: a voz do Seu Ivo (OFL, uso comercial livre)
+  body: 'Figtree', // corpo, botões e rótulos
 } as const;
-
 export const weight = {
   thin: '300', // títulos institucionais
   regular: '400',

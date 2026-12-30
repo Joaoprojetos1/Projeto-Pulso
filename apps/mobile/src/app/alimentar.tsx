@@ -69,7 +69,7 @@ const FONTES: Fonte[] = [
     icone: 'create-outline',
     titulo: 'Informar à mão',
     descricao:
-      'Sem arquivo agora? Informe o caixa de hoje e o custo fixo do mês. O motor liga na hora.',
+      'Sem arquivo agora? Informe o caixa de hoje e o custo fixo do mês. O Ivo começa na hora.',
     disponivel: true,
     rota: '/configurar' as Href,
   },
@@ -116,7 +116,7 @@ export default function Alimentar() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.cabecalho}>
         <Pressable onPress={() => router.back()} hitSlop={10} style={styles.voltar}>
-          <Ionicons name="chevron-back" size={22} color={colors.tinta} />
+          <Ionicons name="chevron-back" size={22} color={colors.texto} />
         </Pressable>
         <Text style={styles.tituloTopo}>Alimentar o Ivo</Text>
         <View style={styles.voltar} />
@@ -151,9 +151,9 @@ export default function Alimentar() {
         </View>
 
         <View style={styles.nota}>
-          <Ionicons name="shield-checkmark-outline" size={18} color={colors.okEscuro} />
+          <Ionicons name="shield-checkmark-outline" size={18} color={colors.vivo} />
           <Text style={styles.notaTexto}>
-            Quem lê o seu arquivo é o código do Ivo, nunca a IA — e o Ivo nunca inventa um
+            Quem lê o seu arquivo é o código do Ivo, nunca a IA, e o Ivo nunca inventa um
             número: tudo que ele mostra vem do seu arquivo.
           </Text>
         </View>
@@ -179,7 +179,7 @@ function FonteCard({
       style={({ pressed }) => [styles.card, !ativo && styles.cardOff, pressed && ativo && styles.pressionado]}
     >
       <View style={[styles.icone, ativo && styles.iconeAtivo]}>
-        <Ionicons name={fonte.icone} size={22} color={ativo ? colors.okEscuro : colors.cinza} />
+        <Ionicons name={fonte.icone} size={22} color={ativo ? colors.vivo : colors.apoio} />
       </View>
 
       <View style={styles.cardTexto}>
@@ -193,7 +193,7 @@ function FonteCard({
       </View>
 
       {ocupado ? (
-        <ActivityIndicator color={colors.okEscuro} />
+        <ActivityIndicator color={colors.vivo} />
       ) : (
         ativo && <Text style={styles.seta}>›</Text>
       )}
@@ -202,7 +202,7 @@ function FonteCard({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   cabecalho: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -212,13 +212,13 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   voltar: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.tinta },
+  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 15, color: colors.texto },
   corpo: { paddingHorizontal: 20, paddingBottom: space.block },
   titulo: {
     fontFamily: fonts.display,
     fontSize: 22,
     lineHeight: 28,
-    color: colors.tinta,
+    color: colors.texto,
     letterSpacing: -0.4,
     marginTop: space.tight,
   },
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.corpo,
     fontSize: 14,
     lineHeight: 21,
-    color: colors.cinza,
+    color: colors.apoio,
     marginTop: space.tight,
   },
   lista: { gap: space.item, marginTop: space.section },
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.item,
-    backgroundColor: colors.branco,
+    backgroundColor: colors.superficie,
     borderWidth: 1,
     borderColor: colors.linha,
     borderRadius: 14,
@@ -248,37 +248,37 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EDECEA',
+    backgroundColor: colors.superficieAlta,
   },
-  iconeAtivo: { backgroundColor: '#F0FBF6' },
+  iconeAtivo: { backgroundColor: colors.vivoFundo },
   cardTexto: { flex: 1, gap: 5 },
-  cardTitulo: { fontFamily: fonts.display, fontSize: 15.5, color: colors.tinta, letterSpacing: -0.2 },
-  cardDescricao: { fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.cinza },
+  cardTitulo: { fontFamily: fonts.display, fontSize: 15.5, color: colors.texto, letterSpacing: -0.2 },
+  cardDescricao: { fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.apoio },
   selo: { alignSelf: 'flex-start', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 3, marginTop: 2 },
-  seloAtivo: { backgroundColor: '#DDF6EA' },
-  seloEmBreve: { backgroundColor: '#EDECEA' },
-  seloTexto: { fontFamily: fonts.corpoForte, fontSize: 10.5, letterSpacing: 0.3 },
-  seloTextoAtivo: { color: colors.okEscuro },
-  seloTextoEmBreve: { color: colors.cinza },
-  seta: { fontFamily: fonts.display, fontSize: 22, color: colors.cinza },
+  seloAtivo: { backgroundColor: colors.vivoFundo },
+  seloEmBreve: { backgroundColor: colors.superficieAlta },
+  seloTexto: { fontFamily: fonts.corpoForte, fontSize: 13 },
+  seloTextoAtivo: { color: colors.vivo },
+  seloTextoEmBreve: { color: colors.apoio },
+  seta: { fontFamily: fonts.display, fontSize: 22, color: colors.apoio },
   nota: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 9,
-    backgroundColor: '#F0FBF6',
+    backgroundColor: colors.vivoFundo,
     borderRadius: 12,
     padding: 12,
     marginTop: space.section,
   },
-  notaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.tinta },
+  notaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.texto },
   erroBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 9,
-    backgroundColor: '#FDEDEA',
+    backgroundColor: colors.criticoFundo,
     borderRadius: 12,
     padding: 12,
     marginTop: space.section,
   },
-  erroTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 12.5, lineHeight: 18, color: colors.criticoTexto },
+  erroTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13, lineHeight: 18, color: colors.criticoTexto },
 });

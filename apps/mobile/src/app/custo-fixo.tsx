@@ -111,7 +111,7 @@ export default function CustoFixo() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.topo}>
           <Pressable onPress={() => router.back()} hitSlop={10}>
-            <Ionicons name="chevron-back" size={24} color={colors.tinta} />
+            <Ionicons name="chevron-back" size={24} color={colors.texto} />
           </Pressable>
           <Text style={styles.tituloTopo}>Seus custos fixos</Text>
           <View style={{ width: 24 }} />
@@ -136,10 +136,10 @@ export default function CustoFixo() {
                       value={it.label}
                       onChangeText={(t) => atualizar(it.key, { label: t })}
                       placeholder="Nome do gasto"
-                      placeholderTextColor={colors.cinza}
+                      placeholderTextColor={colors.apoio}
                     />
                     <Pressable onPress={() => remover(it.key)} hitSlop={8} accessibilityLabel="Remover">
-                      <Ionicons name="close-circle" size={22} color={colors.cinza} />
+                      <Ionicons name="close-circle" size={22} color={colors.apoio} />
                     </Pressable>
                   </View>
                   <MoneyInput
@@ -186,29 +186,29 @@ export default function CustoFixo() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.papel },
+  safe: { flex: 1, backgroundColor: colors.fundo },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 17, color: colors.tinta },
+  tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 17, color: colors.texto },
   scroll: { padding: 20, paddingBottom: 40, gap: 14 },
-  intro: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.cinza },
+  intro: { fontFamily: fonts.corpo, fontSize: 15, lineHeight: 22, color: colors.apoio },
 
-  item: { backgroundColor: colors.branco, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12, gap: 8 },
+  item: { backgroundColor: colors.superficie, borderWidth: 1, borderColor: colors.linha, borderRadius: 12, padding: 12, gap: 8 },
   itemTopo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  labelInput: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.tinta, paddingVertical: 2 },
+  labelInput: { flex: 1, fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.texto, paddingVertical: 2 },
   money: {},
-  tag: { fontFamily: fonts.corpo, fontSize: 12, color: colors.mata },
+  tag: { fontFamily: fonts.corpo, fontSize: 13, color: colors.texto },
 
-  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.tinta, marginTop: 4 },
+  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.texto, marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: colors.branco },
-  chipTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.mata },
+  chip: { borderWidth: 1, borderColor: colors.linha, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: colors.superficie },
+  chipTexto: { fontFamily: fonts.corpo, fontSize: 13, color: colors.texto },
 
   totalLinha: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.linha, paddingTop: 14, marginTop: 4 },
-  totalRotulo: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.tinta },
-  totalValor: { fontFamily: fonts.display, fontSize: 22, color: colors.tinta, fontVariant: ['tabular-nums'] },
+  totalRotulo: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.texto },
+  totalValor: { fontFamily: fonts.display, fontSize: 22, color: colors.texto, fontVariant: ['tabular-nums'] },
 
-  botao: { backgroundColor: colors.vivo, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 6 },
+  botao: { backgroundColor: colors.acao, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 6 },
   botaoOff: { opacity: 0.6 },
-  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: '#FFFFFF' },
+  botaoTexto: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.sobreAcao },
   pressionado: { opacity: 0.85 },
 });

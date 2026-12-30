@@ -13,7 +13,7 @@
 
 import type { RelatorioMensalData } from '@/components/relatorio-mensal';
 import { brl, brlInteiro } from '@/lib/format';
-import { colors } from '@/theme';
+import { coresImpressao as colors } from '@/theme';
 
 const HORIZONTE = 90; // a barra de fôlego vai de 0 a 90 dias
 
