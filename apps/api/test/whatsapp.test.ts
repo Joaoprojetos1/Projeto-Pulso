@@ -14,6 +14,8 @@ import {
   toWhatsAppText,
   type MetaWebhookPayload,
 } from '../src/channels/whatsapp';
+import { readAnswer } from '../src/services/whatsapp-files';
+import { readCode } from '../src/services/whatsapp-link';
 
 // payload de exemplo no formato da Meta Cloud API (mensagem de texto)
 const textPayload: MetaWebhookPayload = {
@@ -187,6 +189,48 @@ describe('MetaWhatsAppSender', () => {
     });
     const sender = new MetaWhatsAppSender('P', 'T', fetchImpl as unknown as typeof fetch);
     expect(await sender.send(toMetaReply('x', 'y'))).toEqual({ ok: false, error: 'sem rede' });
+  });
+});
+
+describe('MetaWhatsAppSender.download', () => {
+  const baixar = (url: string, tamanho = 3) => {
+    const chamadas: string[] = [];
+    const fetchImpl = async (u: string) => {
+      chamadas.push(u);
+      return u.includes('graph.facebook.com')
+        ? new Response(JSON.stringify({ url, file_size: tamanho }))
+        : new Response('abc');
+    };
+    const s = new MetaWhatsAppSender('P', 'T', fetchImpl as unknown as typeof fetch);
+    return { chamadas, r: s.download('m1', 10) };
+  };
+
+  it('troca o id pelo endereço e baixa', async () => {
+    expect((await baixar('https://lookaside.fbsbx.com/x').r)?.toString()).toBe('abc');
+  });
+  it('acima do teto, nem baixa', async () => {
+    const { r, chamadas } = baixar('https://lookaside.fbsbx.com/x', 11);
+    expect(await r).toBeNull();
+    expect(chamadas).toHaveLength(1);
+  });
+  it('não leva o token para endereço de fora da Meta', async () => {
+    const { r, chamadas } = baixar('https://fbsbx.com.golpe.com/x');
+    await expect(r).rejects.toThrow(/inesperado/);
+    expect(chamadas).toHaveLength(1);
+  });
+});
+
+describe('código e resposta do dono', () => {
+  it('código: com ou sem "ivo"; número no meio da conversa não é código', () => {
+    expect(readCode('IVO 482913')).toEqual({ code: '482913', explicit: true });
+    expect(readCode(' 482913. ')).toEqual({ code: '482913', explicit: false });
+    expect(readCode('vendi 482913 esse mês')).toBeNull();
+    expect(readCode('4829130')).toBeNull();
+  });
+  it('só sim e não inequívocos contam', () => {
+    expect(['Sim', 'sim!', 'S', 'pode guardar'].map(readAnswer)).toEqual(Array(4).fill('sim'));
+    expect(['Não', 'nao', 'cancela'].map(readAnswer)).toEqual(Array(3).fill('nao'));
+    expect(['sim, mas e o caixa?', 'ok', '👍', ''].map(readAnswer)).toEqual(Array(4).fill(null));
   });
 });
 

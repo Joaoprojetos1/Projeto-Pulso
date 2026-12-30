@@ -7,13 +7,14 @@
 export const IDADE_MAXIMA_S = 10 * 60;
 /** Trava contra conversa sem fim com outro robô: respostas por contato em 10 min. */
 export const MAXIMO_POR_JANELA = 30;
+/** O mesmo teto do servidor: arquivo maior nem é baixado. */
+export const MAXIMO_ARQUIVO = 15 * 1024 * 1024;
 const JANELA_MS = 10 * 60_000;
 
 const TIPOS = {
   audioMessage: 'audio',
   imageMessage: 'image',
   videoMessage: 'video',
-  documentMessage: 'document',
   stickerMessage: 'sticker',
 };
 
@@ -33,6 +34,10 @@ export function lerConteudo(conteudo) {
   if (!conteudo) return null;
   const texto = conteudo.conversation ?? conteudo.extendedTextMessage?.text;
   if (typeof texto === 'string' && texto.trim()) return { type: 'text', text: texto.trim().slice(0, 8000) };
+  if (conteudo.documentMessage) {
+    const { fileName, fileLength } = conteudo.documentMessage;
+    return { type: 'document', text: null, filename: (fileName || 'arquivo').slice(0, 200), bytes: Number(fileLength ?? 0) };
+  }
   for (const [chave, type] of Object.entries(TIPOS)) if (conteudo[chave]) return { type, text: null };
   return null;
 }

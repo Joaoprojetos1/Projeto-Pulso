@@ -322,14 +322,10 @@
 
   /* herói: a tela real do app numa moldura discreta */
   .hero-shot { position: relative; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; animation: acende-tela 1.5s .18s var(--entrada) both; }
-  /* A CAPA (29/12/2026): o balcão no fim do dia, com os óculos do Ivo sobre o
-     caderno de contas. Ilustração gerada no Gemini, decorativa; o título, o
-     botão e o aparelho são código por cima dela.
-
-     No computador a cena tem tamanho FIXO e é ancorada no centro da página, não
-     na largura da janela: é o que mantém o aparelho de pé no balcão, entre os
-     óculos e a luminária, em qualquer monitor. Mudar um número daqui pede
-     conferir os outros. */
+  /* A CAPA: o aparelho sob uma luz quente, sem imagem. Uma ilustração de cena
+     (balcão, óculos, luminária) foi testada em 29/12/2026 e recusada pelo João.
+     A luz é ancorada no centro da página, não na largura da janela, para
+     acompanhar o aparelho em qualquer monitor. */
   .hero-shot > * { position: relative; z-index: 1; }
   @media (min-width: 901px) {
     .hero { min-height: 810px; padding-block: 0; }
@@ -353,17 +349,8 @@
     .hero-shot .phone.aberta { width: 330px; max-width: none; margin-inline: -33px; }
   }
   @keyframes clareia { from { opacity: 0; } to { opacity: 1; } }
-  /* No celular a cena em pé entra logo abaixo do botão, só a parte do balcão. */
   @media (max-width: 900px) {
     .hero { padding-top: 2.2rem; }
-    .hero-copy { position: relative; isolation: isolate; }
-    .hero-copy::after {
-      content: ""; z-index: -1; pointer-events: none; align-self: flex-end;
-      width: min(100vw, 560px); height: 0;
-      margin-right: calc(clamp(18px, 5vw, 24px) * -1);
-      -webkit-mask: linear-gradient(to bottom, transparent 6%, #000 52%, #000 86%, transparent);
-              mask: linear-gradient(to bottom, transparent 6%, #000 52%, #000 86%, transparent);
-    }
   }
   /* a tela também cresce um fio ao entrar: 0,985 -> 1 é quase imperceptível,
      e é o que faz o aparelho parecer chegar em vez de piscar */

@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +17,7 @@ import {
 } from '../src/channels/whatsapp';
 import { createSql, type Sql } from '../src/db';
 import { migrate } from '../src/migrate';
+import { ALREADY_LINKED_REPLY, LINKED_REPLY, WRONG_CODE_REPLY } from '../src/services/whatsapp-link';
 import { bearer, seedAdminToken } from './helpers';
 
 /**
@@ -27,6 +28,7 @@ import { bearer, seedAdminToken } from './helpers';
 
 const PORT = 5512;
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.pgdata-whatsapp');
+const OFX = readFileSync(path.join(path.dirname(DATA_DIR), '../../fixtures/parsers/extrato.ofx'));
 const VERIFY = 'verify-seg';
 const P1 = '5531999990000'; // '(31) 99999-0000' normalizado
 
@@ -36,6 +38,9 @@ const fakeSender: WhatsAppSender = {
   async send(msg) {
     sent.push(msg);
     return { ok: true, id: 'fake-id' };
+  },
+  async download(mediaId) {
+    return mediaId === 'enorme' ? null : OFX;
   },
 };
 
@@ -51,6 +56,14 @@ let pg: EmbeddedPostgres;
 let sql: Sql;
 let app: ReturnType<typeof buildApp>;
 let TOKEN: string;
+
+/** Informa o número no app e devolve o código que a tela mostra. */
+async function pedirCodigo(phone: string, token = TOKEN): Promise<string> {
+  const res = await app.inject({ method: 'POST', url: '/me/whatsapp', headers: bearer(token), payload: { phone } });
+  return res.json().pending.code as string;
+}
+const estado = async (token = TOKEN) =>
+  (await app.inject({ method: 'GET', url: '/me/whatsapp', headers: bearer(token) })).json();
 
 /** Manda ao webhook e espera a resposta que sai por trás do 200. */
 async function receber(payload: MetaWebhookPayload) {
@@ -104,7 +117,7 @@ describe('verificação do webhook (Meta handshake)', () => {
 });
 
 describe('opt-in do dono (/me/whatsapp)', () => {
-  it('liga o WhatsApp à conta, normalizando o número', async () => {
+  it('informar o número só abre um código: nada é ligado ainda', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/me/whatsapp',
@@ -112,7 +125,61 @@ describe('opt-in do dono (/me/whatsapp)', () => {
       payload: { phone: '(31) 99999-0000' },
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ linked: true, phone: P1 });
+    expect(res.json()).toEqual({ linked: false, pending: { phone: P1, code: expect.stringMatching(/^\d{6}$/) } });
+    // a tela consegue mostrar o código de novo quando o dono volta do WhatsApp
+    expect(await estado()).toMatchObject({ linked: false, pending: res.json().pending });
+
+    await receber(inbound(P1, 'Como está meu caixa?'));
+    expect(sent[0]!.text.body).toBe(NOT_LINKED_REPLY);
+  });
+
+  it('o código certo, mandado de OUTRO número, não liga nada', async () => {
+    const code = await pedirCodigo(P1);
+    await receber(inbound('5511888887777', `IVO ${code}`));
+    expect(sent[0]!.text.body).toBe(WRONG_CODE_REPLY);
+    expect((await estado()).linked).toBe(false);
+  });
+
+  it('erra o código: avisa, e depois de cinco tentativas nem o certo vale', async () => {
+    const code = await pedirCodigo(P1);
+    const errado = code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) await receber(inbound(P1, errado));
+    await receber(inbound(P1, code));
+    expect(sent.map((m) => m.text.body)).toEqual(Array(6).fill(WRONG_CODE_REPLY));
+    expect((await estado()).linked).toBe(false);
+  });
+
+  it('código vencido não vale', async () => {
+    const code = await pedirCodigo(P1);
+    await sql`UPDATE whatsapp_links SET expires_at = now() - interval '1 minute'`;
+    await receber(inbound(P1, `IVO ${code}`));
+    expect(sent[0]!.text.body).toBe(WRONG_CODE_REPLY);
+    expect(await estado()).toMatchObject({ linked: false, pending: null });
+  });
+
+  it('o código certo, do próprio número (mesmo sem o 9), liga a conta uma vez só', async () => {
+    const code = await pedirCodigo('(31) 99999-0000');
+    await receber(inbound('553199990000', `ivo ${code}`));
+    expect(sent[0]!.text.body).toBe(LINKED_REPLY);
+    await receber(inbound(P1, `IVO ${code}`));
+    expect(sent[1]!.text.body).toBe(ALREADY_LINKED_REPLY);
+    expect(await estado()).toMatchObject({ linked: true, phone: P1, pending: null });
+  });
+
+  it('outra conta que informa o mesmo número não o toma', async () => {
+    const outro = await seedAdminToken(sql, 'outro@pulso.teste');
+    await pedirCodigo(P1, outro);
+    expect((await estado()).linked).toBe(true);
+    expect((await estado(outro)).linked).toBe(false);
+    await receber(inbound(P1, 'Como está meu caixa?'));
+    expect(sent[0]!.text.body).toBe(NO_DATA_REPLY);
+  });
+
+  it('sem canal no ar, nem abre código', async () => {
+    const semCanal = buildApp(sql, { chatModel: null });
+    const res = await semCanal.inject({ method: 'POST', url: '/me/whatsapp', headers: bearer(TOKEN), payload: { phone: P1 } });
+    expect(res.statusCode).toBe(409);
+    await semCanal.close();
   });
 
   it('mostra o vínculo atual', async () => {
@@ -197,6 +264,59 @@ describe('mensagem recebida (fluxo de entrada)', () => {
   });
 });
 
+describe('extrato pelo WhatsApp: lê, conta o que leu e só guarda com o sim', () => {
+  const arquivo = (from: string, mediaId = 'm1'): MetaWebhookPayload => ({
+    entry: [{ changes: [{ value: { messages: [{ from, type: 'document', document: { id: mediaId, filename: 'extrato.ofx' } }] } }] }],
+  });
+  const lancamentos = async () => (await sql`SELECT count(*)::int AS n FROM entries`)[0]!.n;
+  const corpo = () => sent.at(-1)!.text.body.replace(/\u00a0/g, ' ');
+
+  it('resume o arquivo e espera: nada entra na conta', async () => {
+    await receber(arquivo(P1));
+    expect(corpo()).toContain('01/06/2026 a 03/06/2026');
+    expect(corpo()).toContain('Entrou: R$ 300\nSaiu: R$ 152,60\nSaldo em 03/06/2026: R$ 1.147,40');
+    expect(await lancamentos()).toBe(0);
+  });
+
+  it('"não" descarta; um "sim" depois é só conversa', async () => {
+    await receber(inbound(P1, 'Não!'));
+    expect(corpo()).toMatch(/não guardei nada/);
+    await receber(inbound(P1, 'sim'));
+    expect(corpo()).toBe(NO_DATA_REPLY);
+    expect(await lancamentos()).toBe(0);
+  });
+
+  it('"sim" guarda, recalcula o painel, e o mesmo arquivo não entra de novo', async () => {
+    await receber(arquivo(P1));
+    await receber(inbound(P1, 'Sim 👍'));
+    expect(corpo()).toMatch(/^Guardado: 3 lançamentos novos\./);
+    expect(await lancamentos()).toBe(3);
+    const [snap] = await sql`SELECT count(*)::int AS n FROM indicator_snapshots`;
+    expect(snap!.n).toBeGreaterThan(0);
+
+    await receber(arquivo(P1));
+    expect(corpo()).toMatch(/já está guardado/);
+    expect(await lancamentos()).toBe(3);
+  });
+
+  it('arquivo de quem não provou o número não é nem baixado', async () => {
+    await receber(arquivo('5511888887777'));
+    expect(corpo()).toBe(NOT_LINKED_REPLY);
+  });
+
+  it('arquivo grande demais: explica o caminho pelo app', async () => {
+    await receber(arquivo(P1, 'enorme'));
+    expect(corpo()).toMatch(/grande demais/);
+  });
+
+  afterAll(async () => {
+    // os próximos blocos partem de uma conta sem números
+    await sql`DELETE FROM imports`;
+    await sql`DELETE FROM cash_balances`;
+    await sql`DELETE FROM indicator_snapshots`;
+  });
+});
+
 describe('webhook com App Secret exige assinatura da Meta (A2)', () => {
   const APP_SECRET = 'segredo-app-teste';
   let appSec: ReturnType<typeof buildApp>;
@@ -269,6 +389,19 @@ describe('ponte de teste (número próprio, fora da Meta)', () => {
 
   it('áudio recebe o aviso', async () => {
     expect((await mandar({ from: P1, id: 'p2', type: 'audio' })).json()).toEqual({ reply: AUDIO_REPLY });
+  });
+
+  it('arquivo em dois tempos: só pede o conteúdo a quem é cliente', async () => {
+    const doc = { from: P1, id: 'p4', type: 'document', filename: 'nota.txt' };
+    expect((await mandar(doc)).json()).toEqual({ reply: null, sendFile: true });
+    expect((await mandar({ ...doc, from: '5511888887777' })).json()).toEqual({ reply: null, linked: false });
+    const r = await mandar({ ...doc, contentBase64: Buffer.from('nada aqui').toString('base64') });
+    expect(r.json().reply).toMatch(/Formato não reconhecido/);
+  });
+
+  it('seis números soltos de um desconhecido: silêncio', async () => {
+    const r = await mandar({ from: '5511888887777', id: 'p5', type: 'text', text: '123456' });
+    expect(r.json()).toEqual({ reply: null, linked: false });
   });
 
   it('quem não é cliente fica em silêncio: o aparelho é de uma pessoa', async () => {

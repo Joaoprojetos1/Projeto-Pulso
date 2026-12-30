@@ -48,6 +48,7 @@ const {
   verifyToken: whatsappVerifyToken,
   appSecret: whatsappAppSecret,
   bridgeSecret: whatsappBridgeSecret,
+  number: whatsappNumber,
 } = makeWhatsAppSender();
 
 // pesquisador de referência de mercado: usa a busca na web da Anthropic. Só liga
@@ -64,6 +65,7 @@ const app = buildApp(sql, {
   whatsappVerifyToken,
   whatsappAppSecret,
   whatsappBridgeSecret,
+  whatsappNumber,
   marketResearcher,
 });
 

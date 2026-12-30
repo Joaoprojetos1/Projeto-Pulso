@@ -1,6 +1,6 @@
 # IVO: próximos passos
 
-Atualizado em 29/12/2026. Leia isto ao começar uma sessão nova, junto com o
+Atualizado em 30/12/2026. Leia isto ao começar uma sessão nova, junto com o
 [`CLAUDE.md`](CLAUDE.md). O mapa completo, tarefa por tarefa, está na
 [página de andamento](https://joaoprojetos1.github.io/Projeto-Pulso/)
 (fonte: `docs/andamento.html`). As versões anteriores deste arquivo (julho e
@@ -19,7 +19,8 @@ conselho, formato do WhatsApp), o WhatsApp de teste (falta ler o QR code e pôr 
 segredo no Render) e a identidade nova do app: fundo escuro, rosto do Ivo, letra
 Besley e menu flutuante com cinco áreas. Regras em `packages/tokens/DESIGN.md`
 ("seu Ivo" é "o Ivo que é seu", não um senhor). O site já usa a mesma
-letra, o rosto e as telas atuais; a imagem nova da capa espera o aceite do João.
+letra, o rosto e as telas atuais; a capa fica sem imagem (a ilustração de balcão
+feita no Gemini foi recusada pelo João). Falta refazer `site/og.png`, que ainda tem a arte antiga.
 Falta conferir as telas de operação. A IA nova ainda não foi conferida em produção
 com uma empresa de verdade; vale fazer algumas perguntas pelo app.
 
@@ -95,7 +96,12 @@ projeto sempre que mudar aviso, régua ou campo da bancada.
   `PULSO_WHATSAPP_VERIFY_TOKEN` e `PULSO_WHATSAPP_APP_SECRET` (sem este último o
   canal não liga, de propósito) no Render e o cadastro do webhook
   (`/webhooks/whatsapp`). O canal está construído e desligado; a tela do app
-  abre sozinha quando houver credencial.
+  abre sozinha quando houver credencial. `PULSO_WHATSAPP_NUMBER` (opcional)
+  acende o botão "Abrir o WhatsApp" na tela do código.
+- **O que o WhatsApp já faz** (na ponte e na Meta, mesmo código): prova de posse
+  do número por código (`services/whatsapp-link.ts`), extrato com resumo e "sim"
+  do dono (`services/whatsapp-files.ts`) e conversa. Só o extrato entra por lá;
+  folha, maquininha, relatório e foto ainda não. Próxima fatia: foto de documento.
 - **WhatsApp de teste (fora da Meta).** O servidor já tem a porta
   (`POST /channels/whatsapp/bridge`), desligada até existir
   `PULSO_WHATSAPP_BRIDGE_SECRET` (32 caracteres ou mais) no Render. O

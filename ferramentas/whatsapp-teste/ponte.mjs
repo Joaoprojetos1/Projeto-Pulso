@@ -13,10 +13,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-import makeWASocket, { DisconnectReason, normalizeMessageContent, useSqliteAuthState } from 'baileys';
+import makeWASocket, { DisconnectReason, downloadMediaMessage, normalizeMessageContent, useSqliteAuthState } from 'baileys';
 import qrcode from 'qrcode-terminal';
 
-import { criarFreio, deveLer, lerConteudo, perguntarAoIvo, telefoneDoJid } from './nucleo.mjs';
+import { criarFreio, deveLer, lerConteudo, MAXIMO_ARQUIVO, perguntarAoIvo, telefoneDoJid } from './nucleo.mjs';
 
 const API = (process.env.IVO_API_URL ?? 'https://pulso-api-9byl.onrender.com').replace(/\/$/, '');
 const PASTA = process.env.IVO_PONTE_PASTA ?? path.join(homedir(), 'insumos-pulso', 'whatsapp-teste');
@@ -55,7 +55,16 @@ async function atender(sock, msg) {
 
   const inicio = Date.now();
   if (ligados.has(telefone)) await sock.sendPresenceUpdate('composing', chat).catch(() => {});
-  const out = await perguntarAoIvo({ api: API, segredo, mensagem: { from: telefone, id: msg.key.id, ...conteudo } });
+  const { bytes = 0, ...campos } = conteudo;
+  const mensagem = { from: telefone, id: msg.key.id, ...campos };
+  let out = await perguntarAoIvo({ api: API, segredo, mensagem });
+  // só baixa o arquivo depois que o servidor diz que o número é de cliente
+  if (out.sendFile && bytes > MAXIMO_ARQUIVO) {
+    out = { reply: 'Esse arquivo é grande demais para mandar por aqui. Envie pelo aplicativo, na aba Dados.' };
+  } else if (out.sendFile) {
+    const arquivo = await downloadMediaMessage(msg, 'buffer', {}, { logger: mudo, reuploadRequest: sock.updateMediaMessage });
+    out = await perguntarAoIvo({ api: API, segredo, mensagem: { ...mensagem, contentBase64: arquivo.toString('base64') } });
+  }
   if (!out.reply) return diga(out.linked === false ? 'número não cadastrado no Ivo: em silêncio' : 'nada a responder');
   ligados.add(telefone);
   await sock.sendMessage(chat, { text: out.reply });

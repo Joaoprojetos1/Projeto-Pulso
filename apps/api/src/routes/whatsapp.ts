@@ -1,12 +1,13 @@
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 
 import type { ChatModel } from '../ai/chat';
+import type { AlertWriterModel } from '../ai/writer';
 import { companyFromRequest, userFromRequest } from '../auth';
 import {
   answerIncoming,
+  NOT_LINKED_REPLY,
   normalizePhone,
   parseIncomingMessages,
-  phoneVariants,
   toMetaReply,
   verifyMetaSignature,
   type IncomingMessage,
@@ -15,8 +16,11 @@ import {
 } from '../channels/whatsapp';
 import type { Sql } from '../db';
 import { constantTimeEqual } from '../http';
+import type { PushSender } from '../push';
 import { QuotaExceededError } from '../quota';
 import { CompanyNotFoundError, converse } from '../services/conversation';
+import { answerFile, FILE_TOO_BIG_REPLY, MAX_FILE_BYTES, proposeFile } from '../services/whatsapp-files';
+import { companyByPhone, confirmCode, openCode, openLink, readCode } from '../services/whatsapp-link';
 
 /**
  * Canal WHATSAPP — o TRANSPORTE que faltava para ligar o canal.
@@ -53,6 +57,8 @@ const bridgeBodySchema = {
     id: { type: 'string', minLength: 1, maxLength: 200 },
     type: { type: 'string', minLength: 1, maxLength: 40 },
     text: { type: ['string', 'null'], maxLength: 8000 },
+    filename: { type: 'string', maxLength: 512 },
+    contentBase64: { type: 'string', minLength: 1 },
   },
 } as const;
 
@@ -63,15 +69,22 @@ const linkBodySchema = {
   properties: { phone: { type: 'string', minLength: 8, maxLength: 20 } },
 } as const;
 
-export function registerWhatsApp(
-  app: FastifyInstance,
-  sql: Sql,
-  chatModel: ChatModel | null = null,
-  sender: WhatsAppSender | null = null,
-  verifyToken: string | null = null,
-  appSecret: string | null = null,
-  bridgeSecret: string | null = null,
-) {
+export interface WhatsAppRouteOptions {
+  chatModel?: ChatModel | null;
+  sender?: WhatsAppSender | null;
+  verifyToken?: string | null;
+  appSecret?: string | null;
+  bridgeSecret?: string | null;
+  /** Número do Ivo, para o app abrir a conversa com o código pronto. */
+  number?: string | null;
+  /** Os mesmos do envio de arquivo pelo app: guardar um extrato recalcula o painel. */
+  alertWriter?: AlertWriterModel | null;
+  pushSender?: PushSender | null;
+}
+
+export function registerWhatsApp(app: FastifyInstance, sql: Sql, opts: WhatsAppRouteOptions = {}) {
+  const { chatModel = null, sender = null, verifyToken = null, appSecret = null, bridgeSecret = null } = opts;
+  const statementDeps = { alertWriter: opts.alertWriter ?? null, pushSender: opts.pushSender ?? null, log: app.log };
   // fecha o cérebro sobre (sql, chatModel): o WhatsApp é só mais um canal dele.
   const converseWhatsApp = (input: { companyId: string; userMessage: string; channel: 'whatsapp' }) =>
     converse({ sql, chatModel, log: app.log }, input);
@@ -84,14 +97,32 @@ export function registerWhatsApp(
   // ao desligar o servidor, termina de responder quem já perguntou
   app.addHook('onClose', () => app.whatsappIdle());
 
-  // resolve o telefone do remetente → empresa, pelo opt-in em whatsapp_contacts.
-  const resolveCompanyByPhone = async (phone: string): Promise<string | null> => {
-    const [row] = await sql`
-      SELECT company_id FROM whatsapp_contacts
-      WHERE phone IN ${sql(phoneVariants(phone))}
-      ORDER BY (phone = ${phone}) DESC
-      LIMIT 1`;
-    return (row?.company_id as string | undefined) ?? null;
+  // telefone do remetente → empresa: só vínculo com a posse do número provada.
+  const resolveCompanyByPhone = (phone: string) => companyByPhone(sql, phone);
+
+  /**
+   * Uma mensagem → uma resposta, igual nos dois transportes. O que é regra fixa
+   * (código de posse, arquivo, sim ou não) resolve em código, sem gastar IA; o
+   * resto é conversa. `baixar` devolve null quando o arquivo passa do teto.
+   */
+  const responder = async (msg: IncomingMessage, baixar?: () => Promise<Buffer | null>): Promise<string> => {
+    const codigo = msg.text === null ? null : readCode(msg.text);
+    if (codigo) {
+      const r = await confirmCode(sql, msg.from, codigo);
+      if (r) return r;
+    }
+    const companyId = await resolveCompanyByPhone(msg.from);
+    if (companyId && msg.type === 'document' && baixar) {
+      const data = await baixar();
+      if (!data) return FILE_TOO_BIG_REPLY;
+      return proposeFile(sql, companyId, { filename: msg.file?.filename ?? 'arquivo', data });
+    }
+    if (companyId && msg.text !== null) {
+      const r = await answerFile(sql, companyId, msg.text, statementDeps);
+      if (r) return r;
+    }
+    const out = await answerIncoming({ resolveCompanyByPhone, converse: converseWhatsApp }, msg);
+    return out.text.body;
   };
 
   /** Responde uma mensagem. Nunca lança: erro vira log e um aviso ao dono. */
@@ -102,8 +133,9 @@ export function registerWhatsApp(
       if (!r.ok) log.warn({ err: r.error }, 'whatsapp: falha ao enviar resposta');
     };
     try {
-      const out = await answerIncoming({ resolveCompanyByPhone, converse: converseWhatsApp }, msg);
-      await enviar(out.text.body);
+      const mediaId = msg.file?.mediaId;
+      const baixar = mediaId && sender?.download ? () => sender.download!(mediaId, MAX_FILE_BYTES) : undefined;
+      await enviar(await responder(msg, baixar));
     } catch (e) {
       if (e instanceof CompanyNotFoundError) {
         log.warn('whatsapp: empresa some do contato');
@@ -133,28 +165,49 @@ export function registerWhatsApp(
    *
    * Diferente do canal oficial, número não ligado fica em SILÊNCIO (`reply: null`):
    * o aparelho é de uma pessoa, e quem escrever para ela não pode receber um robô.
+   *
+   * Arquivo vem em dois tempos: primeiro só o aviso (sem conteúdo), e o servidor
+   * pede `sendFile` se o número for de cliente. Documento de quem não é cliente
+   * nunca sai do computador da ponte.
    */
   if (bridgeSecret) {
-    app.post<{ Body: { from: string; id: string; type: string; text?: string | null } }>(
+    app.post<{
+      Body: { from: string; id: string; type: string; text?: string | null; filename?: string; contentBase64?: string };
+    }>(
       '/channels/whatsapp/bridge',
-      { schema: { body: bridgeBodySchema } },
-      async (req, reply) => {
-        const segredo = req.headers['x-bridge-secret'];
-        if (typeof segredo !== 'string' || !constantTimeEqual(segredo, bridgeSecret)) {
-          req.log.warn('whatsapp: ponte com segredo inválido');
-          return reply.code(401).send({ error: 'não autorizado' });
-        }
-        const { from, id, type } = req.body;
+      {
+        // o arquivo vem em base64, que infla um terço
+        bodyLimit: Math.ceil(MAX_FILE_BYTES * 1.4),
+        schema: { body: bridgeBodySchema },
+        // antes de ler o corpo: sem o segredo, ninguém ocupa memória com arquivo
+        onRequest: async (req, reply) => {
+          const segredo = req.headers['x-bridge-secret'];
+          if (typeof segredo !== 'string' || !constantTimeEqual(segredo, bridgeSecret)) {
+            req.log.warn('whatsapp: ponte com segredo inválido');
+            return reply.code(401).send({ error: 'não autorizado' });
+          }
+        },
+      },
+      async (req) => {
+        const { from, id, type, filename, contentBase64 } = req.body;
         const texto = req.body.text?.trim() ?? '';
         if (type === 'text' && !texto) return { reply: null };
-        if (!(await resolveCompanyByPhone(from))) return { reply: null, linked: false };
+        const cliente = (await resolveCompanyByPhone(from)) !== null;
+        if (!cliente && !readCode(texto)) return { reply: null, linked: false };
+        if (type === 'document' && !contentBase64) return { reply: null, sendFile: true };
         if (!(await mensagemNova(`ponte:${id}`))) return { reply: null, duplicate: true };
         try {
-          const out = await answerIncoming(
-            { resolveCompanyByPhone, converse: converseWhatsApp },
-            { from, id, type, text: type === 'text' ? texto : null },
+          const body = await responder(
+            {
+              from,
+              id,
+              type,
+              text: type === 'text' ? texto : null,
+              ...(filename ? { file: { mediaId: id, filename } } : {}),
+            },
+            async () => Buffer.from(contentBase64 ?? '', 'base64'),
           );
-          return { reply: out.text.body };
+          return body === NOT_LINKED_REPLY ? { reply: null, linked: false } : { reply: body };
         } catch (e) {
           if (e instanceof QuotaExceededError) return { reply: MSG_LIMITE };
           req.log.error({ err: e }, 'whatsapp: falha ao responder pela ponte');
@@ -227,7 +280,15 @@ export function registerWhatsApp(
     });
   });
 
-  // Opt-in do dono logado: liga este WhatsApp à empresa dele (um telefone → uma empresa).
+  /**
+   * O canal está de pé para ESTE usuário? Com a ponte de teste, só para quem opera:
+   * cliente não pode ligar o número a um canal que depende de um computador ligado.
+   */
+  const canalAberto = async (req: Parameters<typeof userFromRequest>[1]) =>
+    sender !== null || (bridgeSecret !== null && (await userFromRequest(sql, req))?.role === 'admin');
+
+  // Opt-in do dono logado. Informar o número só ABRE um código: o vínculo nasce
+  // quando o código chega daquele WhatsApp (services/whatsapp-link.ts).
   app.post<{ Body: { phone: string } }>(
     '/me/whatsapp',
     { schema: { body: linkBodySchema } },
@@ -239,11 +300,12 @@ export function registerWhatsApp(
       if (phone.length < 12 || phone.length > 13) {
         return reply.code(422).send({ error: 'Informe um número de WhatsApp válido com DDD.' });
       }
-      await sql`
-        INSERT INTO whatsapp_contacts (company_id, phone) VALUES (${company.id}, ${phone})
-        ON CONFLICT (phone) DO UPDATE SET company_id = ${company.id}, opted_in_at = now()`;
-      req.log.info({ companyId: company.id }, 'whatsapp ligado à conta');
-      return { linked: true, phone };
+      if (!(await canalAberto(req))) {
+        return reply.code(409).send({ error: 'O WhatsApp do Ivo ainda não está no ar.' });
+      }
+      if ((await resolveCompanyByPhone(phone)) === company.id) return { linked: true, phone };
+      const code = await openCode(sql, company.id, phone);
+      return { linked: false, pending: { phone, code } };
     },
   );
 
@@ -258,17 +320,16 @@ export function registerWhatsApp(
     if (!company) return reply.code(401).send({ error: 'Faça login.' });
     const [row] = await sql`
       SELECT phone, opted_in_at::text AS opted_in_at
-      FROM whatsapp_contacts WHERE company_id = ${company.id}
+      FROM whatsapp_contacts WHERE company_id = ${company.id} AND verified_at IS NOT NULL
       ORDER BY opted_in_at DESC LIMIT 1`;
-    // com a ponte de teste, a tela abre só para quem opera: cliente não pode ligar
-    // o número a um canal que depende de um computador ligado
-    const emTeste = sender === null && bridgeSecret !== null;
-    const podeTestar = emTeste && (await userFromRequest(sql, req))?.role === 'admin';
     return {
-      available: sender !== null || podeTestar,
+      available: await canalAberto(req),
       linked: Boolean(row),
       phone: (row?.phone as string | undefined) ?? null,
       optedInAt: (row?.opted_in_at as string | undefined) ?? null,
+      // código aberto: o app mostra de novo quando o dono volta do WhatsApp
+      pending: await openLink(sql, company.id),
+      ivoNumber: opts.number ?? null,
     };
   });
 
@@ -276,7 +337,11 @@ export function registerWhatsApp(
   app.delete('/me/whatsapp', async (req, reply) => {
     const company = await companyFromRequest(sql, req);
     if (!company) return reply.code(401).send({ error: 'Faça login.' });
-    await sql`DELETE FROM whatsapp_contacts WHERE company_id = ${company.id}`;
+    await sql.begin(async (tx) => {
+      await tx`DELETE FROM whatsapp_contacts WHERE company_id = ${company.id}`;
+      await tx`DELETE FROM whatsapp_links WHERE company_id = ${company.id}`;
+      await tx`DELETE FROM whatsapp_files WHERE company_id = ${company.id}`;
+    });
     req.log.info({ companyId: company.id }, 'whatsapp desligado da conta');
     return { linked: false };
   });

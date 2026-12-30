@@ -54,6 +54,8 @@ export interface AppOptions {
   whatsappAppSecret?: string | null;
   /** Segredo da ponte de TESTE do WhatsApp. Sem ele, a rota da ponte não existe. */
   whatsappBridgeSecret?: string | null;
+  /** Número do Ivo no WhatsApp, para o app abrir a conversa. */
+  whatsappNumber?: string | null;
   /** Pesquisador de referência de mercado (IA). Sem ele, a atualização recusa (503). */
   marketResearcher?: import('./services/market').BenchmarkResearcher | null;
 }
@@ -169,7 +171,16 @@ export function buildApp(sql: Sql, opts: AppOptions = {}) {
   registerReports(app, sql);
   registerDevices(app, sql, opts.pushSender ?? null);
   registerChat(app, sql, opts.chatModel ?? null);
-  registerWhatsApp(app, sql, opts.chatModel ?? null, opts.whatsappSender ?? null, opts.whatsappVerifyToken ?? null, opts.whatsappAppSecret ?? null, opts.whatsappBridgeSecret ?? null);
+  registerWhatsApp(app, sql, {
+    chatModel: opts.chatModel,
+    sender: opts.whatsappSender,
+    verifyToken: opts.whatsappVerifyToken,
+    appSecret: opts.whatsappAppSecret,
+    bridgeSecret: opts.whatsappBridgeSecret,
+    number: opts.whatsappNumber,
+    alertWriter: opts.alertWriter,
+    pushSender: opts.pushSender,
+  });
   registerAvatar(app, sql);
 
   return app;

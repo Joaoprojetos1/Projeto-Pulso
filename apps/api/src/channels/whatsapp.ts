@@ -25,6 +25,7 @@ export interface MetaWebhookPayload {
           id?: string; // id da mensagem no provedor (idempotência)
           type?: string;
           text?: { body?: string };
+          document?: { id?: string; filename?: string };
         }>;
       };
     }>;
@@ -47,6 +48,8 @@ export interface IncomingMessage {
   text: string | null;
   /** Tipo informado pela Meta: 'text', 'audio', 'image', 'document'... */
   type: string;
+  /** Arquivo enviado: o id para baixar do provedor e o nome que o dono vê. */
+  file?: { mediaId: string; filename: string };
 }
 
 export interface WhatsAppConverse {
@@ -61,16 +64,17 @@ export interface WhatsAppAdapterDeps {
 /** Mensagem para quem escreve de um número ainda não vinculado a uma conta. */
 export const NOT_LINKED_REPLY =
   'Oi! Eu sou o Ivo, o conselheiro do seu negócio. Este número ainda não está ligado a uma conta. ' +
-  'Se você já usa o Ivo, abra o aplicativo, entre em Conta e ligue o seu WhatsApp. Se ainda não usa, conheça em seuivo.com.br.';
+  'Se você já usa o Ivo, abra o aplicativo, entre em Conta, Ivo no WhatsApp, e me mande daqui o código que aparece lá. Se ainda não usa, conheça em seuivo.com.br.';
 
 /**
- * Áudio, foto e arquivo: o Ivo ainda não lê por aqui, e DIZ isso. Antes a
- * mensagem era ignorada e o dono ficava esperando uma resposta que não vinha.
+ * Áudio e foto: o Ivo ainda não lê por aqui, e DIZ isso. Antes a mensagem era
+ * ignorada e o dono ficava esperando uma resposta que não vinha. Arquivo de
+ * extrato tem caminho próprio (services/whatsapp-files.ts).
  */
 export const AUDIO_REPLY =
   'Ainda não consigo ouvir áudio por aqui. Me escreve a pergunta em uma frase que eu respondo.';
 export const FILE_REPLY =
-  'Recebi, mas ainda não leio arquivo nem foto por aqui. Extrato, folha e planilha entram pelo aplicativo, na aba Dados. Se for uma pergunta, me escreve que eu respondo.';
+  'Ainda não leio foto nem vídeo por aqui. Se for o extrato do banco, me mande o arquivo (OFX, Excel, CSV ou PDF). Se for uma pergunta, me escreve que eu respondo.';
 export const OTHER_REPLY = 'Por aqui eu só entendo mensagem escrita. Me conta em uma frase o que você quer saber.';
 
 /** Resposta fixa para mensagem que não é texto. */
@@ -100,7 +104,9 @@ export function parseIncomingMessages(payload: MetaWebhookPayload): IncomingMess
           const body = msg.text?.body;
           if (typeof body === 'string' && body.trim()) out.push({ from: msg.from, id, text: body, type: 'text' });
         } else {
-          out.push({ from: msg.from, id, text: null, type: msg.type });
+          const doc = msg.type === 'document' ? msg.document : undefined;
+          const file = doc?.id ? { file: { mediaId: doc.id, filename: doc.filename ?? 'arquivo' } } : {};
+          out.push({ from: msg.from, id, text: null, type: msg.type, ...file });
         }
       }
     }
@@ -161,6 +167,8 @@ export interface WhatsAppSender {
   /** Nome curto do provedor (log/métrica): 'meta', ... */
   readonly name: string;
   send(msg: MetaOutbound): Promise<WhatsAppSendResult>;
+  /** Baixa um arquivo recebido. `null` quando passa do teto; lança se falhar. */
+  download?(mediaId: string, maxBytes: number): Promise<Buffer | null>;
 }
 
 /**
@@ -198,6 +206,26 @@ const META_GRAPH_VERSION = 'v20.0';
 export class MetaWhatsAppSender implements WhatsAppSender {
   readonly name = 'meta';
   private readonly url: string;
+
+  /** Dois passos da Meta: o id vira um endereço temporário, e o endereço, o arquivo. */
+  async download(mediaId: string, maxBytes: number): Promise<Buffer | null> {
+    const headers = { authorization: `Bearer ${this.accessToken}` };
+    const meta = await this.fetchImpl(
+      `https://graph.facebook.com/${META_GRAPH_VERSION}/${encodeURIComponent(mediaId)}`,
+      { headers, signal: AbortSignal.timeout(15_000) },
+    );
+    if (!meta.ok) throw new Error(`mídia: HTTP ${meta.status}`);
+    const { url, file_size } = (await meta.json()) as { url?: string; file_size?: number };
+    // o token só vai para endereço da própria Meta
+    if (!url || !/^https:\/\/([a-z0-9-]+\.)*(fbsbx|facebook|fbcdn)\.(com|net)\//i.test(url)) {
+      throw new Error('mídia: endereço inesperado');
+    }
+    if (Number(file_size) > maxBytes) return null;
+    const res = await this.fetchImpl(url, { headers, signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) throw new Error(`mídia: HTTP ${res.status}`);
+    const data = Buffer.from(await res.arrayBuffer());
+    return data.length > maxBytes ? null : data;
+  }
 
   constructor(
     phoneNumberId: string,
@@ -255,6 +283,8 @@ export interface WhatsAppConfig {
   appSecret: string | null;
   /** Segredo da ponte de TESTE (número próprio, fora da Meta). null = desligada. */
   bridgeSecret: string | null;
+  /** Número do Ivo (só dígitos), para o app abrir a conversa. null = não mostra atalho. */
+  number: string | null;
 }
 
 /** Segredo curto não protege: abaixo disso a ponte nem liga. */
@@ -274,6 +304,7 @@ export const BRIDGE_SECRET_MIN = 32;
  *   PULSO_WHATSAPP_VERIFY_TOKEN  segredo do handshake do webhook (GET)
  *   PULSO_WHATSAPP_APP_SECRET    segredo do app (assinatura do webhook, POST)
  *   PULSO_WHATSAPP_BRIDGE_SECRET segredo da ponte de teste (32+ caracteres)
+ *   PULSO_WHATSAPP_NUMBER        número do Ivo com DDD (atalho no app, opcional)
  */
 export function makeWhatsAppSender(env: NodeJS.ProcessEnv = process.env): WhatsAppConfig {
   const provider = (env.PULSO_WHATSAPP_PROVIDER ?? 'meta').toLowerCase();
@@ -281,12 +312,13 @@ export function makeWhatsAppSender(env: NodeJS.ProcessEnv = process.env): WhatsA
   const appSecret = env.PULSO_WHATSAPP_APP_SECRET ?? null;
   const ponte = env.PULSO_WHATSAPP_BRIDGE_SECRET ?? '';
   const bridgeSecret = ponte.length >= BRIDGE_SECRET_MIN ? ponte : null;
+  const number = normalizePhone(env.PULSO_WHATSAPP_NUMBER ?? '') || null;
   if (provider === 'meta') {
     const phoneId = env.PULSO_WHATSAPP_PHONE_ID;
     const token = env.PULSO_WHATSAPP_TOKEN;
     if (phoneId && token && appSecret) {
-      return { sender: new MetaWhatsAppSender(phoneId, token), provider, verifyToken, appSecret, bridgeSecret };
+      return { sender: new MetaWhatsAppSender(phoneId, token), provider, verifyToken, appSecret, bridgeSecret, number };
     }
   }
-  return { sender: null, provider, verifyToken, appSecret, bridgeSecret };
+  return { sender: null, provider, verifyToken, appSecret, bridgeSecret, number };
 }

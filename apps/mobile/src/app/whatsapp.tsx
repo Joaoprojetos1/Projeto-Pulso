@@ -8,6 +8,9 @@
  * de pé (`available`). Enquanto o número oficial não estiver configurado, ela
  * explica que ainda não dá — em vez de ligar o dono a lugar nenhum. No dia em que
  * as credenciais entrarem no servidor, esta tela abre sozinha, sem app novo.
+ *
+ * POSSE: informar o número não basta. O servidor abre um código e o dono o manda
+ * do próprio WhatsApp; a tela só mostra o código e espera o servidor confirmar.
  */
 
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +19,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -68,6 +72,16 @@ export default function WhatsApp() {
     return () => { vivo = false; };
   }, [token]);
 
+  // com um código aberto, pergunta ao servidor até ele chegar (ou vencer)
+  const esperando = Boolean(token && estado?.available && estado.pending && !estado.linked);
+  useEffect(() => {
+    if (!esperando || !token) return;
+    const t = setInterval(() => {
+      fetchMyWhatsApp(token).then(setEstado).catch(() => {});
+    }, 4000);
+    return () => clearInterval(t);
+  }, [esperando, token]);
+
   const completo = digitos.length === 10 || digitos.length === 11;
 
   async function ligar() {
@@ -107,7 +121,7 @@ export default function WhatsApp() {
           <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Voltar">
             <Ionicons name="chevron-back" size={24} color={colors.texto} />
           </Pressable>
-          <Text style={styles.tituloTopo}>Avisos no WhatsApp</Text>
+          <Text style={styles.tituloTopo}>Ivo no WhatsApp</Text>
           <View style={{ width: 24 }} />
         </View>
 
@@ -129,20 +143,50 @@ export default function WhatsApp() {
               <Ionicons name="checkmark-circle" size={22} color={colors.vivo} />
               <Text style={styles.cartaoTitulo}>Ligado em {exibirSalvo(estado.phone ?? '')}</Text>
               <Text style={styles.cartaoTexto}>
-                Você recebe os avisos por aqui e pode perguntar ao Ivo pelo WhatsApp, com os mesmos
-                números do aplicativo.
+                Pergunte ao Ivo pelo WhatsApp, com os mesmos números do aplicativo. O extrato do banco
+                também pode ir por lá: ele lê, mostra o que entendeu e só guarda com o seu sim.
               </Text>
               <Pressable onPress={desligar} disabled={salvando} style={styles.desligar} hitSlop={8}>
                 <Text style={styles.desligarTexto}>
-                  {salvando ? 'Desligando…' : 'Desligar os avisos neste número'}
+                  {salvando ? 'Desligando…' : 'Desligar este número'}
                 </Text>
               </Pressable>
             </View>
+          ) : estado.pending ? (
+            <>
+              <Text style={styles.intro}>
+                Agora mande esta mensagem para o Ivo, do WhatsApp {exibirSalvo(estado.pending.phone)}. É
+                assim que ele sabe que o número é seu.
+              </Text>
+              <View style={styles.codigo} accessible accessibilityLabel={`Mensagem para enviar: IVO ${estado.pending.code.split('').join(' ')}`}>
+                <Text selectable style={styles.codigoTexto}>IVO {estado.pending.code}</Text>
+              </View>
+              {estado.ivoNumber ? (
+                <Pressable
+                  style={({ pressed }) => [styles.botao, pressed && styles.pressionado]}
+                  onPress={() =>
+                    Linking.openURL(
+                      `https://wa.me/${estado.ivoNumber}?text=${encodeURIComponent(`IVO ${estado.pending?.code}`)}`,
+                    )
+                  }
+                >
+                  <Text style={styles.botaoTexto}>Abrir o WhatsApp</Text>
+                </Pressable>
+              ) : null}
+              <View style={styles.espera}>
+                <ActivityIndicator size="small" color={colors.apoio} />
+                <Text style={styles.esperaTexto}>Esperando a sua mensagem. O código vale por 15 minutos.</Text>
+              </View>
+              {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+              <Pressable onPress={desligar} disabled={salvando} style={styles.trocar} hitSlop={8}>
+                <Text style={styles.trocarTexto}>Usar outro número</Text>
+              </Pressable>
+            </>
           ) : (
             <>
               <Text style={styles.intro}>
-                Informe o seu WhatsApp para receber os avisos por lá e poder perguntar ao Ivo por
-                mensagem. Só você recebe; é o mesmo Ivo do aplicativo, com os mesmos números.
+                Informe o seu WhatsApp para perguntar ao Ivo por mensagem e mandar o extrato por lá. É o
+                mesmo Ivo do aplicativo, com os mesmos números, e só responde a você.
               </Text>
 
               <Text style={styles.rotulo}>Seu WhatsApp</Text>
@@ -172,7 +216,7 @@ export default function WhatsApp() {
                 {salvando ? (
                   <ActivityIndicator color={colors.sobreAcao} />
                 ) : (
-                  <Text style={styles.botaoTexto}>Ligar os avisos</Text>
+                  <Text style={styles.botaoTexto}>Continuar</Text>
                 )}
               </Pressable>
 
@@ -222,6 +266,25 @@ const styles = StyleSheet.create({
   botaoOff: { opacity: 0.5 },
   pressionado: { opacity: 0.85 },
   botaoTexto: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.sobreAcao },
+  codigo: {
+    backgroundColor: colors.superficie,
+    borderWidth: 1,
+    borderColor: colors.linha,
+    borderRadius: 14,
+    paddingVertical: 22,
+    alignItems: 'center',
+  },
+  codigoTexto: {
+    fontFamily: fonts.displayMedio,
+    fontSize: 30,
+    letterSpacing: 1.5,
+    color: colors.texto,
+    fontVariant: ['tabular-nums'],
+  },
+  espera: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
+  esperaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 19, color: colors.apoio },
+  trocar: { marginTop: 22, alignSelf: 'flex-start' },
+  trocarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto, textDecorationLine: 'underline' },
   nota: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 14, lineHeight: 18 },
   cartao: {
     backgroundColor: colors.superficie,

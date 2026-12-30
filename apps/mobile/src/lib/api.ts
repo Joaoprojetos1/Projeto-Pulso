@@ -1579,6 +1579,10 @@ export interface WhatsAppStatusJson {
   linked: boolean;
   phone: string | null;
   optedInAt: string | null;
+  /** código esperando chegar do WhatsApp informado */
+  pending: { phone: string; code: string } | null;
+  /** número do Ivo (só dígitos), para abrir a conversa; null = sem atalho */
+  ivoNumber: string | null;
 }
 
 export async function fetchMyWhatsApp(token: string): Promise<WhatsAppStatusJson> {
@@ -1588,7 +1592,10 @@ export async function fetchMyWhatsApp(token: string): Promise<WhatsAppStatusJson
   return (await res.json()) as WhatsAppStatusJson;
 }
 
-/** Liga este número à conta (opt-in). O telefone vai só com dígitos, com o 55. */
+/**
+ * Informa o número e abre um código. O vínculo só nasce quando o dono manda o
+ * código daquele WhatsApp; a tela acompanha por `fetchMyWhatsApp`.
+ */
 export async function linkMyWhatsApp(token: string, phone: string): Promise<void> {
   const res = await fetchWithWake(`${apiBase()}/me/whatsapp`, {
     method: 'POST',
@@ -1596,7 +1603,7 @@ export async function linkMyWhatsApp(token: string, phone: string): Promise<void
     body: JSON.stringify({ phone }),
   });
   if (res.status === 401) throw new AuthError('credenciais', 'Sua sessão expirou.');
-  if (res.status === 422) {
+  if (res.status === 422 || res.status === 409) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(body.error ?? 'Informe um número de WhatsApp válido com DDD.');
   }

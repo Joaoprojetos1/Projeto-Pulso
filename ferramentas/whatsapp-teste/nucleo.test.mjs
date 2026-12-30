@@ -30,6 +30,9 @@ test('texto, resposta citada, áudio e reação', () => {
   assert.deepEqual(lerConteudo({ conversation: ' oi ' }), { type: 'text', text: 'oi' });
   assert.deepEqual(lerConteudo({ extendedTextMessage: { text: 'e agora?' } }), { type: 'text', text: 'e agora?' });
   assert.deepEqual(lerConteudo({ audioMessage: {} }), { type: 'audio', text: null });
+  assert.deepEqual(lerConteudo({ documentMessage: { fileName: 'extrato.ofx', fileLength: 900 } }), {
+    type: 'document', text: null, filename: 'extrato.ofx', bytes: 900,
+  });
   assert.equal(lerConteudo({ reactionMessage: { text: '👍' } }), null);
   assert.equal(lerConteudo(undefined), null);
 });

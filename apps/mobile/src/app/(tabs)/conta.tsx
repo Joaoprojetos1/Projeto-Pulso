@@ -264,8 +264,8 @@ export default function Conta() {
               no ar (o servidor responde `available`), então aqui é só a porta. */}
           <Linha
             icon="notifications-outline"
-            label="Avisos no WhatsApp"
-            sub="Receber avisos e falar com o Ivo por mensagem"
+            label="Ivo no WhatsApp"
+            sub="Perguntar e mandar o extrato por mensagem"
             onPress={demo ? undefined : () => router.push('/whatsapp' as Href)}
           />
           <Linha
