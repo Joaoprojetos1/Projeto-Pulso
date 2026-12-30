@@ -31,11 +31,10 @@
   --pulse: #3FBFA6;
   --pulse-ink: #3FBFA6;      /* verde da marca SOBRE ESCURO */
   --shadow: none; /* elevacao e borda, nunca sombra */
-  --f-serif: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --f-serif: 'Besley', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   --f-display: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* rótulo arredondado (era monoespaçada — ver o comentário no index.html) */
-  --f-rotulo: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-rotulo: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 :root[data-theme='light'] {
   --bg: var(--papel); --bg-2:#EFEEEC; --surface:#fff; --surface-2:#fbfaf9; --ink:var(--tinta);
@@ -53,10 +52,10 @@ body {
 .wrap { width: 100%; max-width: 780px; margin-inline: auto; padding-inline: clamp(18px, 5vw, 24px); }
 .wrap.wide { max-width: 960px; }
 
-/* Mesma voz do index: a afirmação é serifada e leve; interface é sans. */
-h1, h2 { font-family: var(--f-serif); color: var(--heading); margin: 0; font-weight: 300; letter-spacing: -0.014em; text-wrap: balance; }
-h1 { font-size: clamp(2.2rem, 5vw, 3.1rem); line-height: 1.02; }
-h2 { font-size: clamp(1.45rem, 3vw, 1.95rem); line-height: 1.1; margin-top: 2.2rem; }
+/* Mesma voz do index: Besley na afirmação, Figtree na interface. */
+h1, h2 { font-family: var(--f-serif); color: var(--heading); margin: 0; font-weight: 500; letter-spacing: -0.016em; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.12; }
+h2 { font-size: clamp(1.3rem, 2.5vw, 1.6rem); line-height: 1.2; margin-top: 2.2rem; }
 h3 { font-family: var(--f-display); color: var(--heading); margin: 0; font-size: 1.04rem; font-weight: 600; letter-spacing: -0.01em; margin-top: 1.4rem; text-wrap: balance; }
 p { margin: 0.7rem 0 0; }
 a { color: var(--pulse-ink); }
@@ -66,7 +65,7 @@ li { margin: 0.3rem 0; }
 /* Chapéu de revista, igual ao do index: serifada em itálico, caixa normal, sem
    ponto na frente. Rótulo e etiqueta ficam com a arredondada. */
 .eyebrow {
-  font-family: var(--f-serif); font-size: clamp(1.2rem, 1.6vw, 1.38rem); font-weight: 300;
+  font-family: var(--f-serif); font-size: clamp(1.02rem, 1.3vw, 1.15rem); font-weight: 400;
   font-style: italic; letter-spacing: 0; color: var(--muted);
   display: inline-block; line-height: 1.3;
 }
@@ -127,7 +126,7 @@ li { margin: 0.3rem 0; }
 .inp:focus-visible { outline: 3px solid var(--vivo); outline-offset: 2px; }
 .result { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); position: sticky; top: 84px; }
 .result .r-k { font-family: var(--f-rotulo); font-size: .64rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.result .r-v { font-family: var(--f-serif); font-weight: 300; font-size: clamp(1.9rem, 4.4vw, 2.5rem); letter-spacing: -0.015em; margin-top: 4px; line-height: 1.1; }
+.result .r-v { font-family: var(--f-serif); font-weight: 500; font-size: clamp(1.7rem, 3.8vw, 2.2rem); letter-spacing: -0.015em; margin-top: 4px; line-height: 1.1; }
 .result .r-v.risco { color: var(--critico); }
 .result .r-v.ok { color: var(--pulse-ink); }
 .result .r-sub { color: var(--muted); font-size: .92rem; margin-top: 6px; }

@@ -18,8 +18,9 @@ a essência. Já feito: a conversa da IA (teto de resposta, memória, tom de
 conselho, formato do WhatsApp), o WhatsApp de teste (falta ler o QR code e pôr o
 segredo no Render) e a identidade nova do app: fundo escuro, rosto do Ivo, letra
 Besley e menu flutuante com cinco áreas. Regras em `packages/tokens/DESIGN.md`
-("seu Ivo" é "o Ivo que é seu", não um senhor). Falta levar o mesmo visual ao
-site e conferir as telas de operação. A IA nova ainda não foi conferida em produção
+("seu Ivo" é "o Ivo que é seu", não um senhor). O site já usa a mesma
+letra, o rosto e as telas atuais; a imagem nova da capa espera o aceite do João.
+Falta conferir as telas de operação. A IA nova ainda não foi conferida em produção
 com uma empresa de verdade; vale fazer algumas perguntas pelo app.
 
 O código não é mais o gargalo. Das 21 tarefas abertas no mapa, a maioria espera
@@ -82,9 +83,7 @@ projeto sempre que mudar aviso, régua ou campo da bancada.
    conhecido: as perguntas de setor não filtram pelo segmento escolhido (a 15ª
    é de delivery mesmo para varejo).
 5. **Textos da IA** e **auditoria final das fórmulas** contra a planilha dele.
-6. **Fonte do site.** O site usa uma letra serifada nos títulos (Newsreader) e
-   o app segue com Manrope. É um desvio de identidade que ele ainda não viu.
-7. **Pró-labore:** hoje conta como custo. A decisão final é dele.
+6. **Pró-labore:** hoje conta como custo. A decisão final é dele.
 
 ## 3. O que espera o João (operacional)
 
@@ -141,8 +140,6 @@ dossiê de cada empresa).
 - Distribuição visual da segunda tela do app (ficou sem direção no teste).
 - Referência de mercado para restaurante.
 - Endurecimentos listados em [`docs/SEGURANCA.md`](docs/SEGURANCA.md).
-- O app continua claro e o site ficou escuro. Se incomodar: escurecer o app ou
-  levar o site para um meio-termo.
 
 ## Como trabalhar (lembretes)
 
