@@ -39,6 +39,9 @@ const podeResponder = criarFreio();
 const ligados = new Set(); // quem o servidor já reconheceu: só esses veem "digitando"
 let fila = Promise.resolve();
 let tentativas = 0;
+let lendoQr = false; // QR code na tela, esperando o celular
+// tela limpa (com o histórico): um QR code vencido à vista seria lido por engano
+const limparTela = () => process.stdout.write('\x1b[2J\x1b[3J\x1b[H');
 
 async function atender(sock, msg) {
   const chat = msg.key.remoteJid;
@@ -83,11 +86,16 @@ function ligar() {
 
   sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
     if (qr) {
-      console.log('\nNo celular do número de TESTE: WhatsApp > Aparelhos conectados > Conectar aparelho\n');
+      lendoQr = true;
+      limparTela();
+      console.log('No celular do número de TESTE: WhatsApp > Aparelhos conectados > Conectar aparelho\n');
       qrcode.generate(qr, { small: true });
+      console.log(`\nQR code das ${new Date().toLocaleTimeString('pt-BR')}. Ele troca sozinho em segundos: deixe a câmera pronta antes.`);
     }
     if (connection === 'open') {
       tentativas = 0;
+      if (lendoQr) limparTela();
+      lendoQr = false;
       diga('conectado. Deixe esta janela aberta. Para parar: Ctrl+C');
     }
     if (connection !== 'close') return;
@@ -102,6 +110,12 @@ function ligar() {
       diga(definitivo);
       close();
       process.exit(1);
+    }
+    if (lendoQr && codigo === DisconnectReason.timedOut) {
+      // ninguém leu a tempo: gera outros na hora, sem deixar o vencido na tela
+      limparTela();
+      diga('o QR code venceu, gerando outro...');
+      return void setTimeout(ligar, 1000);
     }
     const espera = codigo === DisconnectReason.restartRequired ? 0 : Math.min(60, 2 ** ++tentativas) * 1000;
     diga(`conexão caiu (${codigo ?? 'sem código'}), religando`);
