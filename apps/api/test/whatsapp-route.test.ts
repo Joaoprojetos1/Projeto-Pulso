@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NO_DATA_REPLY } from '../src/ai/chat';
 import { buildApp } from '../src/app';
 import {
+  AUDIO_REPLY,
   NOT_LINKED_REPLY,
   type MetaOutbound,
   type MetaWebhookPayload,
@@ -50,6 +51,13 @@ let pg: EmbeddedPostgres;
 let sql: Sql;
 let app: ReturnType<typeof buildApp>;
 let TOKEN: string;
+
+/** Manda ao webhook e espera a resposta que sai por trás do 200. */
+async function receber(payload: MetaWebhookPayload) {
+  const res = await app.inject({ method: 'POST', url: '/webhooks/whatsapp', payload });
+  await app.whatsappIdle();
+  return res;
+}
 
 beforeAll(async () => {
   rmSync(DATA_DIR, { recursive: true, force: true });
@@ -144,7 +152,7 @@ describe('opt-in do dono (/me/whatsapp)', () => {
 
 describe('mensagem recebida (fluxo de entrada)', () => {
   it('número vinculado: resolve a empresa, conversa e ENVIA a resposta', async () => {
-    const res = await app.inject({ method: 'POST', url: '/webhooks/whatsapp', payload: inbound(P1, 'Como está meu caixa?') });
+    const res = await receber(inbound(P1, 'Como está meu caixa?'));
     expect(res.statusCode).toBe(200);
     // sem snapshot ainda, o cérebro responde o aviso honesto — mas o TRANSPORTE entregou
     expect(sent).toHaveLength(1);
@@ -152,28 +160,37 @@ describe('mensagem recebida (fluxo de entrada)', () => {
   });
 
   it('número NÃO vinculado: responde o aviso de vínculo, sem tocar no cérebro', async () => {
-    const res = await app.inject({ method: 'POST', url: '/webhooks/whatsapp', payload: inbound('5511888887777', 'oi') });
+    const res = await receber(inbound('5511888887777', 'oi'));
     expect(res.statusCode).toBe(200);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.text.body).toBe(NOT_LINKED_REPLY);
   });
 
-  it('evento sem texto (status de entrega): 200 e nada enviado', async () => {
-    const payload: MetaWebhookPayload = {
-      entry: [{ changes: [{ value: { messages: [{ from: P1, type: 'image' }] } }] }],
-    };
-    const res = await app.inject({ method: 'POST', url: '/webhooks/whatsapp', payload });
-    expect(res.statusCode).toBe(200);
+  it('confirmação de entrega: 200 e nada enviado', async () => {
+    const payload = {
+      entry: [{ changes: [{ value: { statuses: [{ id: 'wamid.X', status: 'delivered' }] } }] }],
+    } as unknown as MetaWebhookPayload;
+    expect((await receber(payload)).statusCode).toBe(200);
     expect(sent).toHaveLength(0);
+  });
+
+  it('áudio: o dono recebe um aviso em vez de silêncio', async () => {
+    await receber({ entry: [{ changes: [{ value: { messages: [{ from: P1, type: 'audio' }] } }] }] });
+    expect(sent.map((m) => m.text.body)).toEqual([AUDIO_REPLY]);
+  });
+
+  it('número que a Meta manda sem o 9: é a mesma conta', async () => {
+    await receber(inbound('553199990000', 'Como está meu caixa?'));
+    expect(sent[0]).toMatchObject({ to: '553199990000', text: { body: NO_DATA_REPLY } });
   });
 
   it('idempotência: a mesma mensagem (mesmo id) não é respondida duas vezes', async () => {
     const p = inbound(P1, 'e agora?', 'wamid.DEDUP');
-    const r1 = await app.inject({ method: 'POST', url: '/webhooks/whatsapp', payload: p });
+    const r1 = await receber(p);
     expect(r1.statusCode).toBe(200);
     expect(sent).toHaveLength(1);
 
-    const r2 = await app.inject({ method: 'POST', url: '/webhooks/whatsapp', payload: p });
+    const r2 = await receber(p);
     expect(r2.statusCode).toBe(200);
     expect(r2.json()).toMatchObject({ duplicate: true });
     expect(sent).toHaveLength(1); // não enviou de novo
@@ -213,8 +230,62 @@ describe('webhook com App Secret exige assinatura da Meta (A2)', () => {
       headers: { 'content-type': 'application/json', 'x-hub-signature-256': sig },
       payload: raw,
     });
+    await appSec.whatsappIdle();
     expect(res.statusCode).toBe(200);
     expect(sent).toHaveLength(1); // número não vinculado → NOT_LINKED entregue
+  });
+});
+
+describe('ponte de teste (número próprio, fora da Meta)', () => {
+  const SEGREDO = 'segredo-da-ponte-com-mais-de-32-caracteres';
+  let ponte: ReturnType<typeof buildApp>;
+  const mandar = (payload: Record<string, unknown>, segredo = SEGREDO) =>
+    ponte.inject({ method: 'POST', url: '/channels/whatsapp/bridge', headers: { 'x-bridge-secret': segredo }, payload });
+
+  beforeAll(async () => {
+    ponte = buildApp(sql, { chatModel: null, whatsappBridgeSecret: SEGREDO });
+    await ponte.ready();
+  });
+  afterAll(async () => {
+    await ponte.close();
+  });
+
+  it('sem o segredo no ambiente a rota não existe; com segredo errado, 401', async () => {
+    const semPonte = await app.inject({
+      method: 'POST',
+      url: '/channels/whatsapp/bridge',
+      headers: { 'x-bridge-secret': SEGREDO },
+      payload: { from: P1, id: 'x', type: 'text', text: 'oi' },
+    });
+    expect(semPonte.statusCode).toBe(404);
+    expect((await mandar({ from: P1, id: 'x', type: 'text', text: 'oi' }, 'errado')).statusCode).toBe(401);
+  });
+
+  it('número ligado: devolve a resposta do mesmo cérebro, uma vez só', async () => {
+    const msg = { from: '553199990000', id: 'p1', type: 'text', text: 'Como está meu caixa?' };
+    expect((await mandar(msg)).json()).toEqual({ reply: NO_DATA_REPLY });
+    expect((await mandar(msg)).json()).toEqual({ reply: null, duplicate: true });
+  });
+
+  it('áudio recebe o aviso', async () => {
+    expect((await mandar({ from: P1, id: 'p2', type: 'audio' })).json()).toEqual({ reply: AUDIO_REPLY });
+  });
+
+  it('quem não é cliente fica em silêncio: o aparelho é de uma pessoa', async () => {
+    const r = await mandar({ from: '5511888887777', id: 'p3', type: 'text', text: 'oi, tudo bem?' });
+    expect(r.json()).toEqual({ reply: null, linked: false });
+  });
+
+  it('a tela do app abre para quem opera e continua fechada para o cliente', async () => {
+    const admin = await ponte.inject({ method: 'GET', url: '/me/whatsapp', headers: bearer(TOKEN) });
+    expect(admin.json().available).toBe(true);
+    await sql`UPDATE users SET role = 'owner' WHERE email = 'operador@pulso.teste'`;
+    try {
+      const dono = await ponte.inject({ method: 'GET', url: '/me/whatsapp', headers: bearer(TOKEN) });
+      expect(dono.json().available).toBe(false);
+    } finally {
+      await sql`UPDATE users SET role = 'admin' WHERE email = 'operador@pulso.teste'`;
+    }
   });
 });
 
@@ -238,7 +309,7 @@ describe('opt-out do dono (/me/whatsapp DELETE)', () => {
     const del = await app.inject({ method: 'DELETE', url: '/me/whatsapp', headers: bearer(TOKEN) });
     expect(del.json()).toEqual({ linked: false });
 
-    const res = await app.inject({ method: 'POST', url: '/webhooks/whatsapp', payload: inbound(P1, 'oi de novo') });
+    const res = await receber(inbound(P1, 'oi de novo'));
     expect(res.statusCode).toBe(200);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.text.body).toBe(NOT_LINKED_REPLY);

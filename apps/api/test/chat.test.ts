@@ -5,7 +5,9 @@ import {
   buildChatPrompt,
   CHAT_FALLBACK_VERSION,
   NO_MODEL_REPLY,
+  removeDashes,
   SAFE_REPLY,
+  TROUBLE_REPLY,
   type ChatContext,
   type ChatModel,
 } from '../src/ai/chat';
@@ -113,14 +115,33 @@ describe('askPulso', () => {
     expect(out.modelVersion).toBe(CHAT_FALLBACK_VERSION);
   });
 
-  it('modelo com erro: resposta segura, sem quebrar', async () => {
+  it('modelo com erro: diz que deu problema (não culpa os números) e avisa quem opera', async () => {
     const model: ChatModel = {
       reply: async () => {
         throw new Error('API fora do ar');
       },
     };
-    const out = await askPulso(model, CTX, pergunta);
-    expect(out.text).toBe(SAFE_REPLY);
+    const erros: unknown[] = [];
+    const out = await askPulso(model, CTX, pergunta, undefined, { onError: (e) => erros.push(e) });
+    expect(out.text).toBe(TROUBLE_REPLY);
+    expect(erros).toHaveLength(1);
+  });
+
+  it('segunda tentativa conta ao modelo o que o fiscal pegou', async () => {
+    const reply = vi
+      .fn()
+      .mockResolvedValueOnce({ text: 'Pegue um empréstimo de R$ 80.000.', modelVersion: 'm' })
+      .mockResolvedValueOnce({ text: 'Negocie prazo com os fornecedores.', modelVersion: 'm' });
+    const out = await askPulso({ reply }, CTX, pergunta);
+    expect(out.text).toBe('Negocie prazo com os fornecedores.');
+    expect(reply.mock.calls[0]![0].system).not.toMatch(/CORREÇÃO/);
+    expect(reply.mock.calls[1]![0].system).toMatch(/CORREÇÃO[\s\S]*80000/);
+  });
+
+  it('travessão nunca chega ao dono; intervalo de números fica', async () => {
+    const out = await askPulso(mockModel('Seu caixa aperta — cobre quem atrasou.'), CTX, pergunta);
+    expect(out.text).toBe('Seu caixa aperta, cobre quem atrasou.');
+    expect(removeDashes('de 10–20 dias')).toBe('de 10–20 dias');
   });
 
   it('sem modelo (sem chave): aviso honesto', async () => {
@@ -178,7 +199,25 @@ describe('memória: teto de tokens', () => {
   });
 });
 
+describe('canal', () => {
+  const oi = [{ role: 'user' as const, content: 'oi' }];
+  it('WhatsApp recebe instrução de formato; o app não', () => {
+    expect(buildChatPrompt(CTX, oi, { channel: 'whatsapp' }).system).toMatch(/CANAL: esta conversa é pelo WhatsApp/);
+    expect(buildChatPrompt(CTX, oi).system).not.toMatch(/CANAL:/);
+  });
+});
+
 describe('memória: contexto e grounding', () => {
+  it('retrato grande NÃO apaga a conversa', () => {
+    const grande = { ...CTX, indicators: { notas: 'x'.repeat(60_000) } };
+    const p = buildChatPrompt(grande, [
+      { role: 'user', content: 'Quando meu caixa zera?' },
+      { role: 'assistant', content: 'Em 29 de julho.' },
+      { role: 'user', content: 'e isso é ruim?' },
+    ]);
+    expect(p.turns).toHaveLength(3);
+  });
+
   it('o retrato inclui alertas recentes e o diagnóstico atual/anterior', () => {
     const p = buildChatPrompt(
       {

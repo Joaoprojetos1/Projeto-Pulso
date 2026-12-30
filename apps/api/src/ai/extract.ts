@@ -324,7 +324,8 @@ export function extractionModelFromProvider(provider: TextProvider): ExtractionM
           '\n"""\n\n' +
           'Responda com o JSON { "items": [ … ] }.',
         jsonSchema: schemaFor(spec),
-        maxTokens: 2500,
+        // folha grande tem muitas linhas, e o teto também cobre o raciocínio
+        maxTokens: 16_000,
       });
       let parsed: { items?: unknown };
       try {

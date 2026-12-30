@@ -19,6 +19,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AlertFact, ClaimPermission } from '@pulso/core';
 
+import { effortFor, MAX_OUTPUT_TOKENS, responseText } from './anthropic-call';
 import { checkGrounding } from './grounding';
 import { checkJudgment, renderClaimGuidance } from './judgment';
 import { ALERT_MODEL } from './models';
@@ -204,31 +205,32 @@ export class AnthropicAlertWriter implements AlertWriterModel {
   private client: Anthropic;
   private model: string;
 
-  constructor(opts: { apiKey?: string; model?: string } = {}) {
+  constructor(opts: { apiKey?: string; model?: string; client?: Anthropic } = {}) {
     // timeout + retries com backoff (o SDK faz backoff exponencial nos retries)
-    this.client = new Anthropic({
-      ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
-      timeout: 30_000,
-      maxRetries: 3,
-    });
+    this.client =
+      opts.client ??
+      new Anthropic({
+        ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
+        timeout: 30_000,
+        maxRetries: 3,
+      });
     this.model = opts.model ?? ALERT_MODEL;
   }
 
   async write(prompt: AlertPrompt): Promise<WrittenAlert> {
     const res = await this.client.messages.create({
       model: this.model,
-      max_tokens: 1024,
+      max_tokens: MAX_OUTPUT_TOKENS,
       system: prompt.system,
       messages: [{ role: 'user', content: prompt.user }],
-      output_config: { format: { type: 'json_schema', schema: ALERT_TEXT_SCHEMA } },
+      // duas frases com os números prontos: pensar pouco basta
+      output_config: {
+        ...effortFor(this.model, 'low'),
+        format: { type: 'json_schema', schema: ALERT_TEXT_SCHEMA },
+      },
     });
 
-    if (res.stop_reason === 'refusal') {
-      throw new Error('Modelo recusou a solicitação.');
-    }
-
-    const text = res.content.find((b) => b.type === 'text')?.text ?? '';
-    const parsed = JSON.parse(text) as AlertText;
+    const parsed = JSON.parse(responseText(res)) as AlertText;
     return {
       title: parsed.title,
       body: parsed.body,

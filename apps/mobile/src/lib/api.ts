@@ -169,12 +169,12 @@ function apiBase(): string {
 async function fetchWithWake(
   url: string,
   init?: RequestInit,
-  opts?: { retryOn5xx?: boolean },
+  opts?: { retryOn5xx?: boolean; timeouts?: number[] },
 ): Promise<Response> {
   const method = (init?.method ?? 'GET').toUpperCase();
   const temCorpo = init?.body != null;
   const retry5xx = opts?.retryOn5xx ?? method === 'GET';
-  const timeouts = temCorpo ? [20000, 60000, 90000] : [8000, 45000, 60000];
+  const timeouts = opts?.timeouts ?? (temCorpo ? [20000, 60000, 90000] : [8000, 45000, 60000]);
   let lastErr: unknown;
   for (let i = 0; i < timeouts.length; i++) {
     const ultima = i === timeouts.length - 1;
@@ -1086,6 +1086,11 @@ export async function sendMyChat(token: string, messages: ChatTurnJson[]): Promi
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ messages }),
+  }, {
+    // UMA tentativa só, com folga: reenviar sozinho faria o servidor responder (e
+    // contar na cota) a mesma pergunta duas vezes. Se falhar, a bolha vira "tocar
+    // para reenviar" e quem decide é o dono.
+    timeouts: [120_000],
   });
   await lancarSeCota(res);
   if (!res.ok) throw new Error(`HTTP ${res.status} no chat`);

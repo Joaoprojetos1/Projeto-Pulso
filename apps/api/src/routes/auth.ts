@@ -323,7 +323,7 @@ export function registerAuth(
       if (!company) return reply.code(401).send({ error: 'Faça login para conversar.' });
       try {
         return await converse(
-          { sql, chatModel },
+          { sql, chatModel, log: req.log },
           { companyId: company.id, userMessage: currentUserMessage(req.body.messages), channel: 'app' },
         );
       } catch (e) {

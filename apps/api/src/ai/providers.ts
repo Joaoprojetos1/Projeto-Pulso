@@ -15,6 +15,7 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 
+import { effortFor, MAX_OUTPUT_TOKENS, responseText } from './anthropic-call';
 import { AnthropicChatModel, type ChatModel, type ChatReply, type ChatTurn } from './chat';
 import { EXTRACT_MODEL } from './models';
 import type { TextGenerationRequest, TextGenerationResult, TextProvider } from './provider';
@@ -108,32 +109,34 @@ export class AnthropicTextProvider implements TextProvider {
   private client: Anthropic;
   private model: string;
 
-  constructor(opts: { apiKey?: string; model?: string } = {}) {
-    this.client = new Anthropic({
-      ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
-      timeout: 60_000,
-      maxRetries: 2,
-    });
+  constructor(opts: { apiKey?: string; model?: string; client?: Anthropic } = {}) {
+    this.client =
+      opts.client ??
+      new Anthropic({
+        ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
+        timeout: 60_000,
+        maxRetries: 2,
+      });
     this.model = opts.model ?? EXTRACT_MODEL;
   }
 
   async generate(req: TextGenerationRequest): Promise<TextGenerationResult> {
     const res = await this.client.messages.create({
       model: this.model,
-      max_tokens: req.maxTokens ?? 1024,
+      max_tokens: req.maxTokens ?? MAX_OUTPUT_TOKENS,
       system: req.system,
       messages: [{ role: 'user', content: req.user }],
-      ...(req.jsonSchema
-        ? { output_config: { format: { type: 'json_schema', schema: req.jsonSchema } } }
-        : {}),
-    } as never);
+      // transcrever não pede raciocínio: esforço baixo
+      output_config: {
+        ...effortFor(this.model, 'low'),
+        ...(req.jsonSchema
+          ? { format: { type: 'json_schema' as const, schema: req.jsonSchema as Record<string, unknown> } }
+          : {}),
+      },
+    });
 
-    if ((res as { stop_reason?: string }).stop_reason === 'refusal') {
-      throw new Error('Modelo recusou a solicitação.');
-    }
-    const text = res.content.find((b) => b.type === 'text')?.text ?? '';
     return {
-      text,
+      text: responseText(res),
       modelVersion: res.model,
       usage: { model: res.model, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens },
     };

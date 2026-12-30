@@ -54,7 +54,7 @@ export function registerChat(app: FastifyInstance, sql: Sql, chatModel: ChatMode
       if (!admin) return reply;
       try {
         return await converse(
-          { sql, chatModel },
+          { sql, chatModel, log: req.log },
           { companyId: req.params.id, userMessage: currentUserMessage(req.body.messages), channel: 'app' },
         );
       } catch (e) {

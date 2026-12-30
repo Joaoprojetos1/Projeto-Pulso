@@ -1,14 +1,15 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 
 import type { ChatModel } from '../ai/chat';
-import { companyFromRequest } from '../auth';
+import { companyFromRequest, userFromRequest } from '../auth';
 import {
-  handleWhatsAppWebhook,
-  incomingMessageId,
+  answerIncoming,
   normalizePhone,
-  parseIncomingMessage,
+  parseIncomingMessages,
+  phoneVariants,
   toMetaReply,
   verifyMetaSignature,
+  type IncomingMessage,
   type MetaWebhookPayload,
   type WhatsAppSender,
 } from '../channels/whatsapp';
@@ -30,7 +31,30 @@ import { CompanyNotFoundError, converse } from '../services/conversation';
 /** Mensagem quando a cota de conversa do plano estourou. */
 const MSG_LIMITE =
   'Você chegou ao limite de conversas do seu plano neste mês. Seus alertas e números seguem no ' +
-  'aplicativo — e no próximo ciclo a conversa por aqui volta.';
+  'aplicativo, e no próximo ciclo a conversa por aqui volta.';
+
+/** Deu errado do nosso lado: o dono não pode ficar falando sozinho. */
+const MSG_FALHA = 'Tive um problema para responder agora. Me pergunte de novo daqui a pouco.';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Espera terminar as respostas de WhatsApp em andamento (desligamento e testes). */
+    whatsappIdle: () => Promise<void>;
+  }
+}
+
+/** O que a ponte de teste manda: uma mensagem por vez, já sem o formato da Meta. */
+const bridgeBodySchema = {
+  type: 'object',
+  required: ['from', 'id', 'type'],
+  additionalProperties: false,
+  properties: {
+    from: { type: 'string', pattern: '^\\d{8,15}$' },
+    id: { type: 'string', minLength: 1, maxLength: 200 },
+    type: { type: 'string', minLength: 1, maxLength: 40 },
+    text: { type: ['string', 'null'], maxLength: 8000 },
+  },
+} as const;
 
 const linkBodySchema = {
   type: 'object',
@@ -46,16 +70,99 @@ export function registerWhatsApp(
   sender: WhatsAppSender | null = null,
   verifyToken: string | null = null,
   appSecret: string | null = null,
+  bridgeSecret: string | null = null,
 ) {
   // fecha o cérebro sobre (sql, chatModel): o WhatsApp é só mais um canal dele.
   const converseWhatsApp = (input: { companyId: string; userMessage: string; channel: 'whatsapp' }) =>
-    converse({ sql, chatModel }, input);
+    converse({ sql, chatModel, log: app.log }, input);
+
+  // respostas em andamento: o webhook confirma na hora e o trabalho segue por trás
+  const pending = new Set<Promise<void>>();
+  app.decorate('whatsappIdle', async () => {
+    while (pending.size > 0) await Promise.all(pending);
+  });
+  // ao desligar o servidor, termina de responder quem já perguntou
+  app.addHook('onClose', () => app.whatsappIdle());
 
   // resolve o telefone do remetente → empresa, pelo opt-in em whatsapp_contacts.
   const resolveCompanyByPhone = async (phone: string): Promise<string | null> => {
-    const [row] = await sql`SELECT company_id FROM whatsapp_contacts WHERE phone = ${phone}`;
+    const [row] = await sql`
+      SELECT company_id FROM whatsapp_contacts
+      WHERE phone IN ${sql(phoneVariants(phone))}
+      ORDER BY (phone = ${phone}) DESC
+      LIMIT 1`;
     return (row?.company_id as string | undefined) ?? null;
   };
+
+  /** Responde uma mensagem. Nunca lança: erro vira log e um aviso ao dono. */
+  const processar = async (msg: IncomingMessage, log: FastifyBaseLogger): Promise<void> => {
+    const enviar = async (body: string) => {
+      if (!sender) return;
+      const r = await sender.send(toMetaReply(msg.from, body));
+      if (!r.ok) log.warn({ err: r.error }, 'whatsapp: falha ao enviar resposta');
+    };
+    try {
+      const out = await answerIncoming({ resolveCompanyByPhone, converse: converseWhatsApp }, msg);
+      await enviar(out.text.body);
+    } catch (e) {
+      if (e instanceof CompanyNotFoundError) {
+        log.warn('whatsapp: empresa some do contato');
+        return;
+      }
+      const cota = e instanceof QuotaExceededError;
+      if (!cota) log.error({ err: e }, 'whatsapp: falha ao processar mensagem recebida');
+      await enviar(cota ? MSG_LIMITE : MSG_FALHA).catch((err) =>
+        log.error({ err }, 'whatsapp: falha ao avisar o dono'),
+      );
+    }
+  };
+
+  /** Primeira vez que esta mensagem aparece? (o provedor pode entregar de novo) */
+  const mensagemNova = async (id: string): Promise<boolean> => {
+    const inserted = await sql`
+      INSERT INTO whatsapp_inbound (message_id) VALUES (${id})
+      ON CONFLICT (message_id) DO NOTHING RETURNING message_id`;
+    return inserted.length > 0;
+  };
+
+  /**
+   * PONTE DE TESTE: um programa no computador de quem opera, conectado a um
+   * número próprio de WhatsApp, entrega a mensagem aqui e envia a resposta que
+   * voltar. Existe só para testar antes do número oficial; o cérebro, a cota e o
+   * vínculo do telefone são os MESMOS. Sem o segredo no ambiente, a rota nem existe.
+   *
+   * Diferente do canal oficial, número não ligado fica em SILÊNCIO (`reply: null`):
+   * o aparelho é de uma pessoa, e quem escrever para ela não pode receber um robô.
+   */
+  if (bridgeSecret) {
+    app.post<{ Body: { from: string; id: string; type: string; text?: string | null } }>(
+      '/channels/whatsapp/bridge',
+      { schema: { body: bridgeBodySchema } },
+      async (req, reply) => {
+        const segredo = req.headers['x-bridge-secret'];
+        if (typeof segredo !== 'string' || !constantTimeEqual(segredo, bridgeSecret)) {
+          req.log.warn('whatsapp: ponte com segredo inválido');
+          return reply.code(401).send({ error: 'não autorizado' });
+        }
+        const { from, id, type } = req.body;
+        const texto = req.body.text?.trim() ?? '';
+        if (type === 'text' && !texto) return { reply: null };
+        if (!(await resolveCompanyByPhone(from))) return { reply: null, linked: false };
+        if (!(await mensagemNova(`ponte:${id}`))) return { reply: null, duplicate: true };
+        try {
+          const out = await answerIncoming(
+            { resolveCompanyByPhone, converse: converseWhatsApp },
+            { from, id, type, text: type === 'text' ? texto : null },
+          );
+          return { reply: out.text.body };
+        } catch (e) {
+          if (e instanceof QuotaExceededError) return { reply: MSG_LIMITE };
+          req.log.error({ err: e }, 'whatsapp: falha ao responder pela ponte');
+          return { reply: MSG_FALHA };
+        }
+      },
+    );
+  }
 
   // Handshake de verificação (Meta): GET com hub.mode/hub.verify_token/hub.challenge.
   // Comparação do token em tempo constante.
@@ -84,8 +191,8 @@ export function registerWhatsApp(
       }
     });
 
-    // Processa e SEMPRE devolve 200 (a Meta reentrega em não-200; a idempotência
-    // protege contra reprocessar). A resposta é da conversa (o mesmo cérebro do
+    // Confirma 200 logo e responde por trás: a IA leva segundos, e a Meta reentrega
+    // quando a confirmação demora. A resposta é da conversa (o mesmo cérebro do
     // app), nunca uma segunda IA.
     scope.post<{ Body: MetaWebhookPayload }>('/webhooks/whatsapp', async (req, reply) => {
     // assinatura da Meta: com o App Secret configurado, corpo forjado é recusado.
@@ -97,39 +204,26 @@ export function registerWhatsApp(
         return reply.code(401).send({ error: 'assinatura inválida' });
       }
     }
-    const body = req.body;
-    const msg = parseIncomingMessage(body);
-    if (!msg) return reply.code(200).send({ ok: true }); // status/tipo não-texto: só 200
-
-    // idempotência: a Meta reentrega; não responder/gravar a mesma mensagem 2x.
-    const id = incomingMessageId(body);
-    if (id) {
-      const inserted = await sql`
-        INSERT INTO whatsapp_inbound (message_id) VALUES (${id})
-        ON CONFLICT (message_id) DO NOTHING RETURNING message_id`;
-      if (inserted.length === 0) return reply.code(200).send({ ok: true, duplicate: true });
+    let duplicadas = 0;
+    const novas: IncomingMessage[] = [];
+    for (const msg of parseIncomingMessages(req.body)) {
+      // idempotência: a Meta reentrega; não responder/gravar a mesma mensagem 2x.
+      if (msg.id && !(await mensagemNova(msg.id))) {
+        duplicadas++;
+        continue;
+      }
+      novas.push(msg);
     }
 
-    try {
-      const out = await handleWhatsAppWebhook(
-        { resolveCompanyByPhone, converse: converseWhatsApp },
-        body,
-      );
-      if (out && sender) {
-        const r = await sender.send(out);
-        if (!r.ok) req.log.warn({ err: r.error }, 'whatsapp: falha ao enviar resposta');
-      }
-    } catch (e) {
-      // erra sem derrubar o webhook: a Meta não deve reentregar por erro nosso.
-      if (e instanceof QuotaExceededError) {
-        if (sender) await sender.send(toMetaReply(msg.from, MSG_LIMITE));
-      } else if (e instanceof CompanyNotFoundError) {
-        req.log.warn('whatsapp: empresa some do contato');
-      } else {
-        req.log.error({ err: e }, 'whatsapp: falha ao processar mensagem recebida');
-      }
+    if (novas.length > 0) {
+      // em ordem, uma de cada vez: a segunda pergunta precisa enxergar a primeira
+      const job = (async () => {
+        for (const msg of novas) await processar(msg, req.log);
+      })();
+      pending.add(job);
+      void job.finally(() => pending.delete(job));
     }
-    return reply.code(200).send({ ok: true });
+    return reply.code(200).send(duplicadas > 0 ? { ok: true, duplicate: true } : { ok: true });
     });
   });
 
@@ -166,8 +260,12 @@ export function registerWhatsApp(
       SELECT phone, opted_in_at::text AS opted_in_at
       FROM whatsapp_contacts WHERE company_id = ${company.id}
       ORDER BY opted_in_at DESC LIMIT 1`;
+    // com a ponte de teste, a tela abre só para quem opera: cliente não pode ligar
+    // o número a um canal que depende de um computador ligado
+    const emTeste = sender === null && bridgeSecret !== null;
+    const podeTestar = emTeste && (await userFromRequest(sql, req))?.role === 'admin';
     return {
-      available: sender !== null,
+      available: sender !== null || podeTestar,
       linked: Boolean(row),
       phone: (row?.phone as string | undefined) ?? null,
       optedInAt: (row?.opted_in_at as string | undefined) ?? null,

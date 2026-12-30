@@ -1,6 +1,6 @@
 # IVO: próximos passos
 
-Atualizado em 13/10/2026. Leia isto ao começar uma sessão nova, junto com o
+Atualizado em 29/12/2026. Leia isto ao começar uma sessão nova, junto com o
 [`CLAUDE.md`](CLAUDE.md). O mapa completo, tarefa por tarefa, está na
 [página de andamento](https://joaoprojetos1.github.io/Projeto-Pulso/)
 (fonte: `docs/andamento.html`). As versões anteriores deste arquivo (julho e
@@ -11,6 +11,13 @@ agosto) estão no histórico do git.
 Tudo no ar: site em seuivo.com.br, app no navegador em seuivo.com.br/app,
 servidor no Render (`pulso-api`) com banco Neon, IA ligada. O último trabalho
 de produto foi em 23/09 (ajustes do site e CNPJ).
+
+**Retomada em 29/12/2026.** O João pediu para avançar até o app pronto sem
+esperar o Marco, que está sem tempo: usar o que ele já deixou escrito, sem perder
+a essência. Já feito: a conversa da IA (teto de resposta, memória, tom de
+conselho, formato do WhatsApp). Em seguida: WhatsApp de teste com número próprio
+e a passada visual dentro do app. A IA nova ainda não foi conferida em produção
+com uma empresa de verdade; vale fazer algumas perguntas pelo app.
 
 O código não é mais o gargalo. Das 21 tarefas abertas no mapa, a maioria espera
 uma decisão ou uma pessoa, não programação.
@@ -82,10 +89,19 @@ projeto sempre que mudar aviso, régua ou campo da bancada.
   primeiro toque demora de 30 a 50 segundos. É a causa da lentidão apontada no
   teste de fluxo.
 - **WhatsApp:** conta WhatsApp Business verificada na Meta, depois as variáveis
-  `PULSO_WHATSAPP_PHONE_ID`, `PULSO_WHATSAPP_TOKEN` e
-  `PULSO_WHATSAPP_VERIFY_TOKEN` no Render e o cadastro do webhook
+  `PULSO_WHATSAPP_PHONE_ID`, `PULSO_WHATSAPP_TOKEN`,
+  `PULSO_WHATSAPP_VERIFY_TOKEN` e `PULSO_WHATSAPP_APP_SECRET` (sem este último o
+  canal não liga, de propósito) no Render e o cadastro do webhook
   (`/webhooks/whatsapp`). O canal está construído e desligado; a tela do app
   abre sozinha quando houver credencial.
+- **WhatsApp de teste (fora da Meta).** O servidor já tem a porta
+  (`POST /channels/whatsapp/bridge`), desligada até existir
+  `PULSO_WHATSAPP_BRIDGE_SECRET` (32 caracteres ou mais) no Render. Falta o
+  programa que conecta o número à parte e roda no computador do João; o candidato
+  é o Baileys (MIT) e o download espera o ok dele. Só para teste: contraria os
+  termos do WhatsApp e o número pode ser bloqueado.
+- **Republicar o app do navegador:** `pnpm publicar-app` na raiz, depois
+  `git add -f -A site/app`, commit e push.
 - **Aplicativo instalável novo (APK).** O de julho tinha o nome antigo e o link
   expirou. O próximo junta tudo que só entra em versão instalável: nome e ícone
   do Ivo, aviso automático (Firebase), envio de arquivo pelo celular, biometria

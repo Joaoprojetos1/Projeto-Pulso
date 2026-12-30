@@ -1,17 +1,15 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
- * Canal WhatsApp — ADAPTADOR (stub). Preparação, não integração.
+ * Canal WhatsApp: a tradução entre o formato da Meta Cloud API e o cérebro.
  *
- * O bot do WhatsApp é um CANAL novo do MESMO cérebro (services/conversation.ts),
- * nunca uma segunda IA. Este arquivo só traduz entre o formato da Meta Cloud API
- * e o `converse` — quando a conta Business estiver verificada, ligar o WhatsApp
- * será escrever só o TRANSPORTE (receber o webhook de verdade e enviar a resposta
- * pela Graph API). Aqui não há nenhuma credencial e nada fala com a Meta.
+ * O WhatsApp é um CANAL do MESMO cérebro (services/conversation.ts), nunca uma
+ * segunda IA. Aqui mora só tradução: ler o que chegou, escolher a resposta de
+ * cada tipo de mensagem e entregar pela Graph API. Sem credencial no ambiente, o
+ * canal fica desligado.
  *
- * Dependências injetadas (para o stub ser testável sem banco nem rede):
- *  - resolveCompanyByPhone: mapeia o telefone do remetente → companyId. O
- *    vínculo telefone↔empresa (tabela/onboarding) fica para quando o canal ligar.
+ * Dependências injetadas (para testar sem banco nem rede):
+ *  - resolveCompanyByPhone: telefone do remetente → companyId (opt-in do dono).
  *  - converse: o cérebro. Em produção, um closure sobre services/conversation.ts.
  */
 
@@ -43,7 +41,12 @@ export interface MetaOutbound {
 
 export interface IncomingMessage {
   from: string;
-  text: string;
+  /** Id no provedor (idempotência). null se a Meta não mandou. */
+  id: string | null;
+  /** Texto da mensagem; null quando é áudio, foto, arquivo etc. */
+  text: string | null;
+  /** Tipo informado pela Meta: 'text', 'audio', 'image', 'document'... */
+  type: string;
 }
 
 export interface WhatsAppConverse {
@@ -57,59 +60,84 @@ export interface WhatsAppAdapterDeps {
 
 /** Mensagem para quem escreve de um número ainda não vinculado a uma conta. */
 export const NOT_LINKED_REPLY =
-  'Seu número ainda não está ligado a uma conta do Ivo. Fale com quem cuida da sua conta para vincular.';
+  'Oi! Eu sou o Ivo, o conselheiro do seu negócio. Este número ainda não está ligado a uma conta. ' +
+  'Se você já usa o Ivo, abra o aplicativo, entre em Conta e ligue o seu WhatsApp. Se ainda não usa, conheça em seuivo.com.br.';
 
 /**
- * Extrai a primeira mensagem de TEXTO do payload da Meta. Ignora eventos que não
- * são mensagem de texto (status de entrega, reações, etc.) devolvendo null.
+ * Áudio, foto e arquivo: o Ivo ainda não lê por aqui, e DIZ isso. Antes a
+ * mensagem era ignorada e o dono ficava esperando uma resposta que não vinha.
  */
-export function parseIncomingMessage(payload: MetaWebhookPayload): IncomingMessage | null {
-  for (const entry of payload.entry ?? []) {
+export const AUDIO_REPLY =
+  'Ainda não consigo ouvir áudio por aqui. Me escreve a pergunta em uma frase que eu respondo.';
+export const FILE_REPLY =
+  'Recebi, mas ainda não leio arquivo nem foto por aqui. Extrato, folha e planilha entram pelo aplicativo, na aba Dados. Se for uma pergunta, me escreve que eu respondo.';
+export const OTHER_REPLY = 'Por aqui eu só entendo mensagem escrita. Me conta em uma frase o que você quer saber.';
+
+/** Resposta fixa para mensagem que não é texto. */
+export function replyForNonText(type: string): string {
+  if (type === 'audio' || type === 'voice') return AUDIO_REPLY;
+  if (type === 'image' || type === 'document' || type === 'video') return FILE_REPLY;
+  return OTHER_REPLY;
+}
+
+/** Eventos que não pedem resposta (curtida, aviso do sistema, figurinha). */
+const SEM_RESPOSTA = new Set(['reaction', 'system', 'unsupported', 'sticker', 'ephemeral']);
+
+/**
+ * TODAS as mensagens do payload que merecem resposta (a Meta pode juntar várias
+ * num só envio). Confirmação de entrega/leitura não vem em `messages`, então cai
+ * fora sozinha.
+ */
+export function parseIncomingMessages(payload: MetaWebhookPayload): IncomingMessage[] {
+  const out: IncomingMessage[] = [];
+  for (const entry of payload?.entry ?? []) {
     for (const change of entry.changes ?? []) {
       for (const msg of change.value?.messages ?? []) {
-        const body = msg.text?.body;
-        if (msg.type === 'text' && typeof msg.from === 'string' && typeof body === 'string' && body.trim()) {
-          return { from: msg.from, text: body };
+        if (typeof msg.from !== 'string' || typeof msg.type !== 'string') continue;
+        if (SEM_RESPOSTA.has(msg.type)) continue;
+        const id = typeof msg.id === 'string' ? msg.id : null;
+        if (msg.type === 'text') {
+          const body = msg.text?.body;
+          if (typeof body === 'string' && body.trim()) out.push({ from: msg.from, id, text: body, type: 'text' });
+        } else {
+          out.push({ from: msg.from, id, text: null, type: msg.type });
         }
       }
     }
   }
-  return null;
+  return out;
+}
+
+/**
+ * O WhatsApp não entende markdown: `**negrito**` apareceria com os asteriscos.
+ * O prompt já pede texto simples; isto é a garantia em código.
+ */
+export function toWhatsAppText(text: string): string {
+  return text
+    .replace(/^#{1,6}\s+(.+)$/gm, '*$1*')
+    .replace(/\*\*(.+?)\*\*/g, '*$1*')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1: $2')
+    .replace(/^[ \t]*[-*][ \t]+/gm, '• ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, 4096); // limite da Meta para uma mensagem de texto
 }
 
 export function toMetaReply(to: string, body: string): MetaOutbound {
   return { messaging_product: 'whatsapp', to, type: 'text', text: { body } };
 }
 
-/** Id da 1ª mensagem de texto do payload (para idempotência). null se não houver. */
-export function incomingMessageId(payload: MetaWebhookPayload): string | null {
-  for (const entry of payload.entry ?? []) {
-    for (const change of entry.changes ?? []) {
-      for (const msg of change.value?.messages ?? []) {
-        if (msg.type === 'text' && typeof msg.id === 'string') return msg.id;
-      }
-    }
-  }
-  return null;
-}
-
 /**
- * Recebe um payload da Meta, resolve a empresa pelo telefone, chama o cérebro e
- * devolve a resposta no formato da Meta. Retorna null quando não há mensagem de
- * texto a responder (o webhook deve só confirmar 200 nesses casos).
+ * Uma mensagem → uma resposta. Resolve a empresa pelo telefone e, se for texto,
+ * chama o cérebro; se não for, explica o que o Ivo consegue ler por aqui.
  */
-export async function handleWhatsAppWebhook(
-  deps: WhatsAppAdapterDeps,
-  payload: MetaWebhookPayload,
-): Promise<MetaOutbound | null> {
-  const msg = parseIncomingMessage(payload);
-  if (!msg) return null;
-
+export async function answerIncoming(deps: WhatsAppAdapterDeps, msg: IncomingMessage): Promise<MetaOutbound> {
   const companyId = await deps.resolveCompanyByPhone(msg.from);
   if (!companyId) return toMetaReply(msg.from, NOT_LINKED_REPLY);
+  if (msg.text === null) return toMetaReply(msg.from, replyForNonText(msg.type));
 
   const { reply } = await deps.converse({ companyId, userMessage: msg.text, channel: 'whatsapp' });
-  return toMetaReply(msg.from, reply);
+  return toMetaReply(msg.from, toWhatsAppText(reply));
 }
 
 // ---------------------------------------------------------------
@@ -146,6 +174,21 @@ export function normalizePhone(raw: string): string {
   return d;
 }
 
+/**
+ * As duas grafias do MESMO celular brasileiro. O dono cadastra com o 9 na frente
+ * e a Meta muitas vezes identifica a conta sem ele (cadastros antigos). Telefone
+ * fixo (começa em 2 a 5) não tem segunda grafia. O exato vem primeiro.
+ */
+export function phoneVariants(phone: string): string[] {
+  const m = phone.match(/^55(\d{2})(\d{8,9})$/);
+  if (!m) return [phone];
+  const ddd = m[1]!;
+  const num = m[2]!;
+  if (num.length === 9 && num.startsWith('9')) return [phone, `55${ddd}${num.slice(1)}`];
+  if (num.length === 8 && /^[6-9]/.test(num)) return [phone, `55${ddd}9${num}`];
+  return [phone];
+}
+
 const META_GRAPH_VERSION = 'v20.0';
 
 /**
@@ -170,6 +213,7 @@ export class MetaWhatsAppSender implements WhatsAppSender {
         method: 'POST',
         headers: { authorization: `Bearer ${this.accessToken}`, 'content-type': 'application/json' },
         body: JSON.stringify(msg),
+        signal: AbortSignal.timeout(15_000),
       });
       const json = (await res.json().catch(() => ({}))) as {
         messages?: Array<{ id?: string }>;
@@ -209,28 +253,40 @@ export interface WhatsAppConfig {
   verifyToken: string | null;
   /** App Secret da Meta para conferir a assinatura do webhook (POST). */
   appSecret: string | null;
+  /** Segredo da ponte de TESTE (número próprio, fora da Meta). null = desligada. */
+  bridgeSecret: string | null;
 }
+
+/** Segredo curto não protege: abaixo disso a ponte nem liga. */
+export const BRIDGE_SECRET_MIN = 32;
 
 /**
  * Escolhe o provedor de WhatsApp pelo ambiente. Sem as credenciais, `sender` é
  * null (canal desligado). Espelha `makeAiModels`.
+ *
+ * O App Secret é OBRIGATÓRIO para ligar: sem ele não dá para saber se quem chama
+ * o webhook é mesmo a Meta, e qualquer um poderia se passar por um dono.
  *
  * Variáveis:
  *   PULSO_WHATSAPP_PROVIDER      'meta' (padrão) | 'none'
  *   PULSO_WHATSAPP_PHONE_ID      id do número (Meta)
  *   PULSO_WHATSAPP_TOKEN         token de acesso (Meta)
  *   PULSO_WHATSAPP_VERIFY_TOKEN  segredo do handshake do webhook (GET)
+ *   PULSO_WHATSAPP_APP_SECRET    segredo do app (assinatura do webhook, POST)
+ *   PULSO_WHATSAPP_BRIDGE_SECRET segredo da ponte de teste (32+ caracteres)
  */
 export function makeWhatsAppSender(env: NodeJS.ProcessEnv = process.env): WhatsAppConfig {
   const provider = (env.PULSO_WHATSAPP_PROVIDER ?? 'meta').toLowerCase();
   const verifyToken = env.PULSO_WHATSAPP_VERIFY_TOKEN ?? null;
   const appSecret = env.PULSO_WHATSAPP_APP_SECRET ?? null;
+  const ponte = env.PULSO_WHATSAPP_BRIDGE_SECRET ?? '';
+  const bridgeSecret = ponte.length >= BRIDGE_SECRET_MIN ? ponte : null;
   if (provider === 'meta') {
     const phoneId = env.PULSO_WHATSAPP_PHONE_ID;
     const token = env.PULSO_WHATSAPP_TOKEN;
-    if (phoneId && token) {
-      return { sender: new MetaWhatsAppSender(phoneId, token), provider, verifyToken, appSecret };
+    if (phoneId && token && appSecret) {
+      return { sender: new MetaWhatsAppSender(phoneId, token), provider, verifyToken, appSecret, bridgeSecret };
     }
   }
-  return { sender: null, provider, verifyToken, appSecret };
+  return { sender: null, provider, verifyToken, appSecret, bridgeSecret };
 }

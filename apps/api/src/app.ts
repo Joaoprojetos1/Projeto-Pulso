@@ -52,6 +52,8 @@ export interface AppOptions {
   whatsappVerifyToken?: string | null;
   /** App Secret da Meta para conferir a assinatura do webhook do WhatsApp. */
   whatsappAppSecret?: string | null;
+  /** Segredo da ponte de TESTE do WhatsApp. Sem ele, a rota da ponte não existe. */
+  whatsappBridgeSecret?: string | null;
   /** Pesquisador de referência de mercado (IA). Sem ele, a atualização recusa (503). */
   marketResearcher?: import('./services/market').BenchmarkResearcher | null;
 }
@@ -69,6 +71,7 @@ export function buildApp(sql: Sql, opts: AppOptions = {}) {
               'req.headers.authorization',
               'req.headers.cookie',
               'req.headers["x-webhook-secret"]',
+              'req.headers["x-bridge-secret"]',
               'req.headers["x-admin-token"]',
             ],
             remove: true,
@@ -166,7 +169,7 @@ export function buildApp(sql: Sql, opts: AppOptions = {}) {
   registerReports(app, sql);
   registerDevices(app, sql, opts.pushSender ?? null);
   registerChat(app, sql, opts.chatModel ?? null);
-  registerWhatsApp(app, sql, opts.chatModel ?? null, opts.whatsappSender ?? null, opts.whatsappVerifyToken ?? null, opts.whatsappAppSecret ?? null);
+  registerWhatsApp(app, sql, opts.chatModel ?? null, opts.whatsappSender ?? null, opts.whatsappVerifyToken ?? null, opts.whatsappAppSecret ?? null, opts.whatsappBridgeSecret ?? null);
   registerAvatar(app, sql);
 
   return app;

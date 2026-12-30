@@ -13,6 +13,7 @@
     "api": "pnpm --filter @pulso/api dev",
     "db": "pnpm --filter @pulso/api db",
     "seed": "pnpm --filter @pulso/api seed",
-    "pacote-claude": "pnpm --filter @pulso/api pacote-claude"
+    "publicar-app": "node apps/mobile/scripts/publicar-web.mjs",
+    "pacote-claude":"pnpm --filter @pulso/api pacote-claude"
   }
 }

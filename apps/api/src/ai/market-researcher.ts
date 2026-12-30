@@ -53,7 +53,7 @@ export class AnthropicMarketResearcher implements BenchmarkResearcher {
 
     const res = await this.client.messages.create({
       model: this.model,
-      max_tokens: 1024,
+      max_tokens: 4096,
       // ferramenta de busca na web da Anthropic (servidor). Poucos usos por consulta.
       tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 4 } as never],
       system:

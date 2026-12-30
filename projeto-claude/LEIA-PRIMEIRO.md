@@ -1,6 +1,6 @@
 # Oficina do Ivo no Claude
 
-Gerado em 2026-10-14. Esta pasta é o pacote para montar um projeto no Claude (claude.ai) onde o especialista decide o que quer mudar no Ivo.
+Gerado em 2026-12-30. Esta pasta é o pacote para montar um projeto no Claude (claude.ai) onde o especialista decide o que quer mudar no Ivo.
 
 ## Como funciona
 

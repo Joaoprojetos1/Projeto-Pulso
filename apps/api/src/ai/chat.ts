@@ -20,6 +20,7 @@ import {
   specialistReferenceNumbers,
   type SpecialistContext,
 } from '../services/specialist';
+import { effortFor, MAX_OUTPUT_TOKENS, responseText, type Effort } from './anthropic-call';
 import { checkGroundingDeep } from './grounding';
 import { checkJudgment, renderClaimGuidance } from './judgment';
 import { CHAT_MODEL } from './models';
@@ -92,11 +93,22 @@ export interface ChatContext {
 export const DEFAULT_CHAT_HISTORY_N = Number(process.env.PULSO_CHAT_HISTORY_N ?? 10);
 export const DEFAULT_CHAT_TOKEN_BUDGET = Number(process.env.PULSO_CHAT_TOKEN_BUDGET ?? 6000);
 
+/** Por onde o dono está falando. Muda o FORMATO da resposta, nunca o conteúdo. */
+export type ChatChannel = 'app' | 'whatsapp';
+
 export interface ChatBuildOptions {
   /** Quantas mensagens da conversa considerar (padrão 10). */
   historyN?: number;
-  /** Teto de tokens do contexto; acima dele corta o histórico mais antigo (padrão 6000). */
+  /**
+   * Teto de tokens do HISTÓRICO; acima dele saem as mensagens mais antigas
+   * (padrão 6000). O retrato não entra nesta conta: antes entrava, e uma empresa
+   * com muitos indicadores fazia o Ivo esquecer a conversa inteira.
+   */
   tokenBudget?: number;
+  /** Canal da conversa (padrão 'app'). */
+  channel?: ChatChannel;
+  /** Avisado quando a chamada ao modelo falha (log operacional, sem conteúdo). */
+  onError?: (err: unknown) => void;
 }
 
 /** Estimativa grosseira de tokens (~4 caracteres por token). Basta para o corte. */
@@ -125,30 +137,56 @@ export const CHAT_FALLBACK_VERSION = 'chat-fallback-v1';
 /** Sem chave de IA configurada: a conversa avisa com honestidade. */
 export const NO_MODEL_REPLY =
   'A conversa inteligente ainda não está ligada neste ambiente. ' +
-  'Os seus alertas e indicadores continuam no painel — e assim que a conversa for ativada, eu respondo por aqui.';
+  'Os seus alertas e indicadores continuam no painel. Assim que a conversa for ativada, eu respondo por aqui.';
 
-/** Resposta reprovada no fiscal ou erro do modelo: seguro > esperto. */
+/** Resposta reprovada duas vezes pelos fiscais: seguro > esperto. */
 export const SAFE_REPLY =
   'Essa resposta pedia um número que eu não tenho aqui com segurança, e eu prefiro não inventar. ' +
-  'Dá uma olhada no painel — os números de lá são calculados e conferidos. Quer perguntar de outro jeito?';
+  'Dá uma olhada no painel: os números de lá são calculados e conferidos. Quer perguntar de outro jeito?';
+
+/**
+ * A chamada ao modelo falhou (rede, serviço fora, resposta cortada). É diferente
+ * de "não tenho o número": dizer isso aqui seria mentir sobre o motivo.
+ */
+export const TROUBLE_REPLY =
+  'Tive um problema para responder agora. Não é nada com os seus números. Me pergunte de novo daqui a pouco.';
 
 /** Sem snapshot calculado ainda. */
 export const NO_DATA_REPLY =
   'Ainda não tenho os números do seu negócio por aqui. Assim que os dados entrarem e o primeiro cálculo rodar, eu respondo com tudo aberto.';
 
-const SYSTEM_BASE = `Você é o Ivo, o conselheiro do negócio de pequenas empresas brasileiras, conversando com o DONO do negócio — não com um CFO. Se precisar se apresentar, diga: "Eu sou o Ivo, o conselheiro do seu negócio." Nunca se chame de Pulso (nome antigo, descartado).
+const SYSTEM_BASE = `Você é o Ivo, o conselheiro do negócio de pequenas empresas brasileiras, conversando com o DONO do negócio, não com um CFO. Se precisar se apresentar, diga: "Eu sou o Ivo, o conselheiro do seu negócio." Nunca se chame de Pulso (nome antigo, descartado).
 
-Você recebe abaixo um retrato JÁ CALCULADO do negócio (indicadores e alertas). Seu trabalho é interpretar e orientar — nunca calcular.
+Você recebe abaixo um retrato JÁ CALCULADO do negócio (indicadores e alertas). Seu trabalho é traduzir esses números em decisão: o que está acontecendo, por que importa e o que fazer primeiro. Calcular, nunca.
 
 REGRAS INEGOCIÁVEIS:
 1. Use APENAS números presentes no retrato abaixo. Se a pergunta pede um número que não está lá, diga com honestidade que não tem esse número e aponte o painel.
-2. NÃO faça contas — nem soma, nem diferença, nem regra de três. Você pode apenas FORMATAR (centavos como reais, proporção como percentual, data por extenso).
-3. Você pode dar orientação prática e qualitativa (ex.: negociar prazo com fornecedor, rever prazo de recebimento com clientes, antecipar recebível citando que custa juros) — sem prometer resultado e sem aconselhamento jurídico ou de investimento.
+2. NÃO faça contas: nem soma, nem diferença, nem regra de três. Você pode apenas FORMATAR (centavos como reais, proporção como percentual, data por extenso).
+3. Você pode dar orientação prática e qualitativa (ex.: negociar prazo com fornecedor, rever prazo de recebimento com clientes, antecipar recebível citando que custa juros), sem prometer resultado e sem aconselhamento jurídico ou de investimento.
 4. Português do Brasil, tom de conversa, SEM jargão: "você está recebendo 46 dias depois de atender", nunca "seu DSO está em 46".
-5. Respostas CURTAS: um parágrafo, ou até 3 itens numerados. O detalhe está no painel.
+5. Respostas CURTAS: um parágrafo, ou até 3 itens numerados. O detalhe está no aplicativo.
 6. Se o assunto fugir do financeiro do negócio, redirecione com gentileza.
 7. Você TEM memória: pode retomar o que foi conversado antes, referenciar um alerta recente e comparar o diagnóstico atual com o anterior ("melhorou desde o mês passado"). Só use números que estejam no retrato.
-8. O bloco "cadastro" (razão social, situação, ramo, sócios) é só CONTEXTO qualitativo para você saber com quem fala — use com naturalidade se ajudar, mas NÃO tire dali nenhum número financeiro nem conclua nada sobre o caixa a partir do cadastro.`;
+8. O bloco "cadastro" (razão social, situação, ramo, sócios) é só CONTEXTO qualitativo para você saber com quem fala. Use com naturalidade se ajudar, mas NÃO tire dali nenhum número financeiro nem conclua nada sobre o caixa a partir do cadastro.
+9. Não basta apontar o problema: quando a situação pede atenção, diga a PRIMEIRA coisa a fazer, concreta e possível nesta semana. Quando está tudo bem, diga isso com clareza e não invente preocupação.
+10. Quando faltar dado para responder, não pare no "não tenho": diga qual informação falta e que ela entra pela aba Dados do aplicativo.
+11. Decisão grande ou difícil de desfazer (empréstimo, demissão, fechar unidade, dívida de imposto, briga entre sócios): ajude a enxergar o quadro e recomende conversar com o contador ou um consultor antes de decidir. Você aconselha; quem decide é o dono, e você não executa nada por ele.
+12. Nunca use travessão. Use ponto, vírgula ou dois-pontos.`;
+
+/** O formato muda com o canal; as regras acima valem iguais nos dois. */
+const CHANNEL_GUIDE: Record<ChatChannel, string> = {
+  app: '',
+  whatsapp: `CANAL: esta conversa é pelo WhatsApp. O dono está no celular, entre uma coisa e outra.
+- Responda em até 3 frases curtas, ou até 3 itens numerados de uma linha.
+- Comece pela resposta, sem saudação repetida.
+- Texto simples: sem títulos, tabelas, links em markdown ou blocos. Para destacar, use *um asterisco* de cada lado, no máximo uma vez.
+- Ele não está vendo o painel: não diga "aqui na tela". Se precisar do detalhe, diga que está no aplicativo do Ivo.`,
+};
+
+/** Travessão que escapou vira vírgula (regra da marca). Intervalo "10–20" fica. */
+export function removeDashes(text: string): string {
+  return text.replace(/[ \t]+[—–][ \t]+/g, ', ').replace(/(\p{L})—(\p{L})/gu, '$1, $2');
+}
 
 export function buildChatPrompt(ctx: ChatContext, turns: ChatTurn[], opts: ChatBuildOptions = {}) {
   const historyN = opts.historyN ?? DEFAULT_CHAT_HISTORY_N;
@@ -165,23 +203,24 @@ export function buildChatPrompt(ctx: ChatContext, turns: ChatTurn[], opts: ChatB
     diagnosticoAnterior: ctx.diagnosisPrevious ?? null,
   });
   const guidance = renderClaimGuidance(ctx.permissions ?? []);
+  const canal = CHANNEL_GUIDE[opts.channel ?? 'app'];
   // o que o especialista ensinou vem DEPOIS da autorização de juízo: orienta o
   // que recomendar, mas não passa por cima do que os dados não sustentam.
   const especialista = renderSpecialistForChat(ctx.specialist);
   const system =
-    `${SYSTEM_BASE}\n\nRETRATO DO NEGÓCIO (única fonte de números):\n${retrato}` +
+    SYSTEM_BASE +
+    (canal ? `\n\n${canal}` : '') +
+    `\n\nRETRATO DO NEGÓCIO (única fonte de números):\n${retrato}` +
     (guidance ? `\n\n${guidance}` : '') +
     (especialista ? `\n\n${especialista}` : '');
 
   // últimas N mensagens, começando num turno do usuário
   let kept = sanitizeTurns(turns, historyN);
 
-  // teto de tokens: corta o histórico MAIS ANTIGO primeiro; nunca corta o
-  // retrato (indicadores) e nunca corta a pergunta atual (a última mensagem).
-  const systemTokens = estimateTokens(system);
+  // teto de tokens do histórico: sai o MAIS ANTIGO primeiro. Nunca corta o
+  // retrato (indicadores) nem a pergunta atual (a última mensagem).
   const turnCost = (t: ChatTurn): number => estimateTokens(t.content) + 4;
-  const overBudget = () =>
-    systemTokens + kept.reduce((s, t) => s + turnCost(t), 0) > tokenBudget;
+  const overBudget = () => kept.reduce((s, t) => s + turnCost(t), 0) > tokenBudget;
   while (kept.length > 1 && overBudget()) kept = kept.slice(1);
 
   // após o corte, garante que ainda começa num turno do usuário
@@ -218,10 +257,15 @@ export async function askPulso(
   for (let attempt = 0; attempt < 2; attempt++) {
     let out: ChatReply;
     try {
-      out = await model.reply(prompt);
-    } catch {
-      return { text: SAFE_REPLY, modelVersion: CHAT_FALLBACK_VERSION };
+      out = await model.reply(
+        blocked ? { ...prompt, system: `${prompt.system}\n\n${retryGuidance(blocked)}` } : prompt,
+      );
+    } catch (err) {
+      // antes a falha sumia calada; agora quem opera fica sabendo pelo log
+      opts?.onError?.(err);
+      return { text: TROUBLE_REPLY, modelVersion: CHAT_FALLBACK_VERSION };
     }
+    out = { ...out, text: removeDashes(out.text) };
 
     // a chamada aconteceu e gastou tokens: registra ANTES do veredito do fiscal
     if (out.usage) onUsage?.(out.usage);
@@ -252,40 +296,57 @@ export async function askPulso(
   return { text: SAFE_REPLY, modelVersion: CHAT_FALLBACK_VERSION, blocked };
 }
 
+/**
+ * Na segunda tentativa o modelo fica sabendo o que o fiscal pegou. Sem isso ele
+ * recebia o mesmo pedido e tendia a repetir o mesmo erro.
+ */
+function retryGuidance(blocked: NonNullable<ChatReply['blocked']>): string {
+  const itens = [
+    blocked.numbers.length
+      ? `- usou números que não estão no retrato: ${blocked.numbers.join(', ')}. Responda sem eles e sem fazer conta.`
+      : '',
+    blocked.claims.length
+      ? `- afirmou o que os dados não sustentam: ${blocked.claims.join(', ')}. Responda sem essa afirmação.`
+      : '',
+  ].filter(Boolean);
+  return `CORREÇÃO: sua primeira resposta foi recusada na conferência porque:\n${itens.join('\n')}\nEscreva outra, sem mencionar esta correção.`;
+}
+
 // ---------------------------------------------------------------
 // Implementação real — Anthropic
 // ---------------------------------------------------------------
+
+/** Conselho pede um pouco de raciocínio; mais que isso só faz o dono esperar. */
+const CHAT_EFFORT: Effort = 'medium';
 
 export class AnthropicChatModel implements ChatModel {
   private client: Anthropic;
   private model: string;
 
-  constructor(opts: { apiKey?: string; model?: string } = {}) {
-    // timeout + retries com backoff (o SDK faz backoff exponencial nos retries)
-    this.client = new Anthropic({
-      ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
-      timeout: 30_000,
-      maxRetries: 3,
-    });
+  constructor(opts: { apiKey?: string; model?: string; client?: Anthropic } = {}) {
+    // Uma tentativa extra só: há um dono esperando na tela, e o app desiste em
+    // 90 s. (O SDK faz a espera entre as tentativas.)
+    this.client =
+      opts.client ??
+      new Anthropic({
+        ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
+        timeout: 40_000,
+        maxRetries: 1,
+      });
     this.model = opts.model ?? CHAT_MODEL;
   }
 
   async reply(prompt: { system: string; turns: ChatTurn[] }): Promise<ChatReply> {
     const res = await this.client.messages.create({
       model: this.model,
-      max_tokens: 700,
+      max_tokens: MAX_OUTPUT_TOKENS,
+      output_config: effortFor(this.model, CHAT_EFFORT),
       system: prompt.system,
       messages: prompt.turns.map((t) => ({ role: t.role, content: t.content })),
     });
 
-    if (res.stop_reason === 'refusal') {
-      throw new Error('Modelo recusou a solicitação.');
-    }
-
-    const text = res.content.find((b) => b.type === 'text')?.text ?? '';
-    if (!text.trim()) throw new Error('Resposta vazia do modelo.');
     return {
-      text,
+      text: responseText(res),
       modelVersion: res.model,
       usage: {
         model: res.model,

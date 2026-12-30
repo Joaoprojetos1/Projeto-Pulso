@@ -1,6 +1,6 @@
 # Empresas de teste do Ivo
 
-Gerado em 2026-10-14 a partir do código do Ivo. Todas as empresas e todos os números são INVENTADOS. A data de referência de todas é 15 de julho de 2026.
+Gerado em 2026-12-30 a partir do código do Ivo. Todas as empresas e todos os números são INVENTADOS. A data de referência de todas é 15 de julho de 2026.
 
 Cada empresa abaixo passou pelo motor de verdade: os indicadores, o estágio e os avisos são os que o Ivo calcularia. O bloco "retrato exato" é, letra por letra, o que a IA do Ivo recebe antes de responder ao dono. Para ensaiar uma resposta do Ivo, use só os números desse bloco. No ensaio, "hoje" é a data de referência acima.
 

@@ -16,6 +16,7 @@ import {
   CHAT_FALLBACK_VERSION,
   DEFAULT_CHAT_HISTORY_N,
   NO_DATA_REPLY,
+  type ChatChannel,
   type ChatContext,
   type ChatModel,
   type ChatReply,
@@ -27,7 +28,7 @@ import { findCompany, type CompanyRow } from '../http';
 import { assertWithinChatQuota } from '../quota';
 import { EMPTY_SPECIALIST, loadSpecialistContext, type SpecialistContext } from './specialist';
 
-export type ConversationChannel = 'app' | 'whatsapp';
+export type ConversationChannel = ChatChannel;
 
 export interface ConverseInput {
   companyId: string;
@@ -43,6 +44,8 @@ export interface ConverseResult {
 export interface ConversationDeps {
   sql: Sql;
   chatModel: ChatModel | null;
+  /** Log operacional (sem conteúdo da conversa). */
+  log?: { warn: (obj: unknown, msg?: string) => void };
 }
 
 /**
@@ -204,8 +207,7 @@ export async function converse(deps: ConversationDeps, input: ConverseInput): Pr
   const { companyId } = input;
   // defesa em profundidade contra prompt injection nos campos que chegam ao modelo
   const userMessage = sanitizeUserMessage(input.userMessage);
-  // `channel` fica reservado: hoje app e whatsapp compartilham o mesmo cérebro,
-  // sem diferença de comportamento (item de arquitetura, não de conteúdo).
+  // o cérebro é o MESMO nos dois canais; `channel` só ajusta o formato da resposta.
 
   const company = await findCompany(sql, companyId);
   if (!company) throw new CompanyNotFoundError(companyId);
@@ -252,7 +254,10 @@ export async function converse(deps: ConversationDeps, input: ConverseInput): Pr
   }
 
   const aiUsage: AiCallUsage[] = [];
-  const answer = await askPulso(chatModel, { ...context, specialist }, history, (u) => aiUsage.push(u));
+  const answer = await askPulso(chatModel, { ...context, specialist }, history, (u) => aiUsage.push(u), {
+    channel: input.channel,
+    onError: (err) => deps.log?.warn({ err, companyId, channel: input.channel }, 'conversa: falha ao chamar a IA'),
+  });
 
   // MEMÓRIA — grava a resposta do Pulso
   await sql`

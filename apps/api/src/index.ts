@@ -47,6 +47,7 @@ const {
   provider: waProvider,
   verifyToken: whatsappVerifyToken,
   appSecret: whatsappAppSecret,
+  bridgeSecret: whatsappBridgeSecret,
 } = makeWhatsAppSender();
 
 // pesquisador de referência de mercado: usa a busca na web da Anthropic. Só liga
@@ -62,6 +63,7 @@ const app = buildApp(sql, {
   whatsappSender,
   whatsappVerifyToken,
   whatsappAppSecret,
+  whatsappBridgeSecret,
   marketResearcher,
 });
 
@@ -72,6 +74,8 @@ if (temIA) app.log.info({ aiProvider }, 'IA ligada');
 else app.log.warn({ aiProvider }, 'chave do provedor de IA ausente: alertas com texto padrão e conversa desligada');
 if (whatsappSender) app.log.info({ waProvider }, 'canal WhatsApp ligado');
 else app.log.info({ waProvider }, 'canal WhatsApp desligado (sem credenciais do provedor)');
+
+if (whatsappBridgeSecret) app.log.warn('ponte de TESTE do WhatsApp ligada');
 
 const port = Number(process.env.PORT ?? 3000);
 // HOST=0.0.0.0 deixa o celular (Expo Go) acessar a API pela rede local
