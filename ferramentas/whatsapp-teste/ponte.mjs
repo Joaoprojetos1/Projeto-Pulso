@@ -8,10 +8,11 @@
  * A sessão do QR code vale como senha do WhatsApp: fica FORA do repositório.
  * Nada de conteúdo nem telefone é escrito na tela ou em arquivo.
  */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import makeWASocket, { DisconnectReason, downloadMediaMessage, normalizeMessageContent, useSqliteAuthState } from 'baileys';
 import qrcode from 'qrcode-terminal';
@@ -42,6 +43,42 @@ let tentativas = 0;
 let lendoQr = false; // QR code na tela, esperando o celular
 // tela limpa (com o histórico): um QR code vencido à vista seria lido por engano
 const limparTela = () => process.stdout.write('\x1b[2J\x1b[3J\x1b[H');
+
+/** A cara do Ivo no número de teste. Mudou aqui, muda na próxima vez que ligar. */
+const PERFIL = {
+  nome: 'Ivo',
+  recado: 'O conselheiro do seu negócio. seuivo.com.br',
+  foto: readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'perfil.jpg')), // 640x640
+};
+const arquivoPerfil = path.join(PASTA, 'perfil-aplicado.json');
+
+/** Aplica só o que mudou desde a última vez. O que falhar tenta de novo ao religar. */
+async function vestirPerfil(sock) {
+  const feito = existsSync(arquivoPerfil) ? JSON.parse(readFileSync(arquivoPerfil, 'utf8')) : {};
+  const aplicar = {
+    // direto no protocolo: a função pronta da biblioteca exige um editor de imagem
+    foto: () =>
+      sock.query({
+        tag: 'iq',
+        attrs: { to: 's.whatsapp.net', type: 'set', xmlns: 'w:profile:picture' },
+        content: [{ tag: 'picture', attrs: { type: 'image' }, content: PERFIL.foto }],
+      }),
+    recado: () => sock.updateProfileStatus(PERFIL.recado),
+    nome: () => sock.updateProfileName(PERFIL.nome),
+  };
+  for (const [parte, mudar] of Object.entries(aplicar)) {
+    const marca = createHash('sha256').update(PERFIL[parte]).digest('hex');
+    if (feito[parte] === marca) continue;
+    try {
+      await mudar();
+      feito[parte] = marca;
+      writeFileSync(arquivoPerfil, JSON.stringify(feito));
+      diga(`perfil: ${parte} no lugar`);
+    } catch (e) {
+      diga(`perfil: não consegui mudar ${parte} (${e.message})`);
+    }
+  }
+}
 
 async function atender(sock, msg) {
   const chat = msg.key.remoteJid;
@@ -97,6 +134,8 @@ function ligar() {
       if (lendoQr) limparTela();
       lendoQr = false;
       diga('conectado. Deixe esta janela aberta. Para parar: Ctrl+C');
+      // espera a sincronização inicial, sem a qual o WhatsApp recusa trocar o nome
+      setTimeout(() => void vestirPerfil(sock), 8000);
     }
     if (connection !== 'close') return;
 
