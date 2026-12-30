@@ -1,3 +1,4 @@
+import { dataFreshness } from '@pulso/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -11,6 +12,7 @@ import {
   type ChatContext,
   type ChatModel,
 } from '../src/ai/chat';
+import { checkFreshness } from '../src/ai/freshness';
 import { checkGroundingDeep } from '../src/ai/grounding';
 
 const CTX: ChatContext = {
@@ -251,5 +253,65 @@ describe('memória: contexto e grounding', () => {
     };
     const out = await askPulso(model, ctx, [{ role: 'user', content: 'quanto era?' }]);
     expect(out.modelVersion).toBe('m'); // 15.000 (de 1.500.000 centavos) veio do alerta recente
+  });
+});
+
+describe('idade dos números', () => {
+  /** O caso real de 30/12/2026: cálculo de julho apresentado como se fosse do dia. */
+  const indicators = {
+    cash_balance: { value: 10_000_000, unit: 'cents', inputs: { observedOn: '2026-07-23', stalenessDays: 0 } },
+    cash_projection: {
+      value: [{ horizonDays: 30, projectedCents: 2_000_000, zeroOn: '2026-08-30' }],
+      unit: 'cents',
+      inputs: { zeroOn: '2026-08-30', zeroInDays: 38 },
+    },
+  };
+  const em = (today: string): ChatContext => ({
+    ...CTX,
+    asOf: '2026-07-23',
+    indicators,
+    alerts: [{ ruleKey: 'cash_runway', facts: { zeroOn: '2026-08-30' } }],
+    today,
+    freshness: dataFreshness(indicators, '2026-07-23', today),
+  });
+  const pergunta = [{ role: 'user' as const, content: 'Como está meu caixa?' }];
+  const RUIM = 'Seu caixa hoje tem *R$ 100.000*, mas deve zerar em 30 de agosto, daqui a 38 dias.';
+
+  it('vencido: a IA sabe que dia é hoje e não recebe previsão nem aviso daquela época', () => {
+    const { system } = buildChatPrompt(em('2026-12-30'), pergunta, { channel: 'whatsapp' });
+    expect(system).toMatch(/HOJE é 30 de dezembro de 2026/);
+    expect(system).toMatch(/23 de julho de 2026, há 160 dias/);
+    expect(system).toMatch(/extrato novo por aqui mesmo/);
+    expect(system).not.toMatch(/cash_projection|cash_runway|2026-08-30/);
+  });
+
+  it('vencido: se a IA insiste, o dono recebe a data dos números e o que fazer', async () => {
+    const model = mockModel(RUIM);
+    const out = await askPulso(model, em('2026-12-30'), pergunta, undefined, { channel: 'whatsapp' });
+    expect(model.reply).toHaveBeenCalledTimes(2);
+    expect(out.text).toBe(
+      'Os últimos números que eu tenho são de 23 de julho, há 160 dias. Com eles eu não consigo dizer como está hoje. ' +
+        'Me mande um extrato novo por aqui mesmo e eu refaço a conta.',
+    );
+  });
+
+  it('vencido: citar o valor como passado, com a data, passa', async () => {
+    const boa = 'Os últimos números que tenho são de 23 de julho, quando você tinha R$ 100.000. Não sei dizer como está hoje: me mande o extrato.';
+    expect((await askPulso(mockModel(boa), em('2026-12-30'), pergunta)).text).toBe(boa);
+  });
+
+  it('poucos dias depois, o prazo é contado de hoje', async () => {
+    const { system } = buildChatPrompt(em('2026-07-25'), pergunta);
+    expect(system).toMatch(/"zeroInDays":36/);
+    const boa = 'Seu caixa tem R$ 100.000 e deve zerar em 30 de agosto, daqui a 36 dias.';
+    expect((await askPulso(mockModel(boa), em('2026-07-25'), pergunta)).text).toBe(boa);
+    expect((await askPulso(mockModel(RUIM), em('2026-07-25'), pergunta)).text).toBe(SAFE_REPLY);
+  });
+
+  it('de 7 a 29 dias: o valor só passa com a data dele', () => {
+    const f = em('2026-08-05').freshness;
+    expect(checkFreshness('Você tem R$ 100.000 em caixa.', f)).toHaveLength(1);
+    expect(checkFreshness('Em 23 de julho você tinha R$ 100.000 em caixa.', f)).toEqual([]);
+    expect(checkFreshness('Em 23/07 eram R$ 100.000.', f)).toEqual([]);
   });
 });

@@ -138,14 +138,15 @@ export default function Dashboard() {
   // data-base do saldo: quando foi observado e há quantos dias. Vem PRONTO do core.
   const saldoInputs = (ind.cash_balance?.inputs ?? {}) as Record<string, unknown>;
   const saldoObservadoEm = typeof saldoInputs.observedOn === 'string' ? saldoInputs.observedOn : null;
-  const saldoDiasAtras =
-    typeof saldoInputs.stalenessDays === 'number' ? saldoInputs.stalenessDays : null;
+  // idade dos números contra HOJE, contada pelo servidor. Vencido = não descreve mais o negócio
+  const idade = dashboard.snapshot.freshness ?? null;
+  const vencido = idade?.level === 'vencido';
 
   // quantas contas previstas o servidor considerou, e os dias de fôlego: prontos do core
   const projInputs = (ind.cash_projection?.inputs ?? {}) as Record<string, number | string | null>;
   const plannedCount = typeof projInputs.plannedCount === 'number' ? projInputs.plannedCount : 0;
   const plannedTotal = typeof projInputs.plannedTotalCents === 'number' ? projInputs.plannedTotalCents : 0;
-  const zeroInDays = typeof projInputs.zeroInDays === 'number' ? projInputs.zeroInDays : null;
+  const zeroInDays = idade ? idade.zeroInDays : typeof projInputs.zeroInDays === 'number' ? projInputs.zeroInDays : null;
 
   // primeiros passos: só para conta de verdade e enquanto faltar algo
   const passos = montarPassos(ind);
@@ -171,7 +172,7 @@ export default function Dashboard() {
   }> = [
     {
       id: 'saldo',
-      rotulo: 'Tem hoje',
+      rotulo: idade && idade.level !== 'recente' ? `Tinha em ${dataBR(idade.dataOn)}` : 'Tem hoje',
       valor: saldoHoje !== null ? brl(saldoHoje) : null,
       explica:
         saldoHoje === null
@@ -237,7 +238,7 @@ export default function Dashboard() {
     </View>
   );
   // risco de verdade vem antes dos números do mês; o resto vem depois
-  const urgente = dashboard.alerts.some((a) => a.severity === 'critical');
+  const urgente = !vencido && dashboard.alerts.some((a) => a.severity === 'critical');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -247,7 +248,7 @@ export default function Dashboard() {
       >
         <View style={styles.topo}>
           <View style={styles.avatar}>
-            <Rosto size={29} humor={dashboard.alerts.length > 0 ? 'atento' : 'calmo'} />
+            <Rosto size={29} humor={vencido || dashboard.alerts.length > 0 ? 'atento' : 'calmo'} />
           </View>
           <Text style={styles.empresa} numberOfLines={1}>
             {dashboard.company.name}
@@ -265,39 +266,59 @@ export default function Dashboard() {
         {mostrarPassos && <PrimeirosPassos passos={passos} />}
 
         {/* ===== o recado e o número ===== */}
-        {diag && (sev !== 'ok' || direcao === 'melhorou' || direcao === 'piorou') && (
-          <Text style={styles.momento}>
-            <Text style={{ color: severityColor[sev], fontFamily: fonts.corpoForte }}>
-              {STAGE_LABEL[diag.stage] ?? diag.stage}
+        {vencido ? (
+          <>
+            <Text style={styles.recado} accessibilityRole="header">
+              Faz tempo que não vejo seus números.
             </Text>
-            {direcao === 'melhorou' ? ', melhor que na última vez' : direcao === 'piorou' ? ', pior que na última vez' : ''}
-          </Text>
-        )}
-        <Text style={styles.recado} accessibilityRole="header">
-          {recado.replace(/\.$/, '')}.
-        </Text>
-
-        {p30 ? (
-          <CountUpMoney
-            cents={p30.projectedCents}
-            style={[styles.heroi, heroi.length > 12 && styles.heroiLongo]}
-            inteiro
-          />
+            <Text style={[styles.corpo, { marginTop: 10 }]}>
+              Os últimos são de {dataBR(idade.dataOn)}, há {dias(idade.ageDays)}. Envie um extrato novo e eu
+              refaço a conta do seu caixa.
+            </Text>
+            <Pressable
+              style={({ pressed }) => [styles.tentar, pressed && styles.pressionado]}
+              onPress={() => router.push('/enviar' as Href)}
+            >
+              <Text style={styles.tentarTexto}>Enviar extrato</Text>
+            </Pressable>
+          </>
         ) : (
-          <Text style={styles.heroi}>-</Text>
+          <>
+            {diag && (sev !== 'ok' || direcao === 'melhorou' || direcao === 'piorou') && (
+              <Text style={styles.momento}>
+                <Text style={{ color: severityColor[sev], fontFamily: fonts.corpoForte }}>
+                  {STAGE_LABEL[diag.stage] ?? diag.stage}
+                </Text>
+                {direcao === 'melhorou' ? ', melhor que na última vez' : direcao === 'piorou' ? ', pior que na última vez' : ''}
+              </Text>
+            )}
+            <Text style={styles.recado} accessibilityRole="header">
+              {recado.replace(/\.$/, '')}.
+            </Text>
+
+            {p30 ? (
+              <CountUpMoney
+                cents={p30.projectedCents}
+                style={[styles.heroi, heroi.length > 12 && styles.heroiLongo]}
+                inteiro
+              />
+            ) : (
+              <Text style={styles.heroi}>-</Text>
+            )}
+            <Text style={styles.apoio}>estimativa para daqui a 30 dias</Text>
+
+            <LinhaTempoCaixa
+              zeroInDays={zeroInDays}
+              zeroOn={zeroOn}
+              saudavel={saudavel}
+              cor={severityColor[sev]}
+            />
+          </>
         )}
-        <Text style={styles.apoio}>estimativa para daqui a 30 dias</Text>
 
-        <LinhaTempoCaixa
-          zeroInDays={zeroInDays}
-          zeroOn={zeroOn}
-          saudavel={saudavel}
-          cor={severityColor[sev]}
-        />
-
-        {saldoDiasAtras !== null && saldoDiasAtras >= 7 && (
+        {idade?.level === 'antigo' && (
           <Text style={styles.saldoVelho}>
-            Esse saldo é de {saldoDiasAtras} dias atrás. Envie um extrato novo para a projeção acompanhar.
+            Esse saldo é de {idade.ageDays} dias atrás. Envie um extrato novo para a projeção acompanhar.
           </Text>
         )}
 
@@ -332,14 +353,14 @@ export default function Dashboard() {
             </Pressable>
           ))}
         </View>
-        {plannedCount > 0 && (
+        {plannedCount > 0 && !vencido && (
           <Text style={styles.nota}>
             A estimativa considera {plannedCount}{' '}
             {plannedCount === 1 ? 'conta prevista sua' : 'contas previstas suas'}, {brl(plannedTotal)} no total.
           </Text>
         )}
 
-        {!urgente && dashboard.alerts.length > 0 && alertas}
+        {!urgente && !vencido && dashboard.alerts.length > 0 && alertas}
 
         <Pressable
           onPress={() => router.push('/(tabs)/chat')}
@@ -384,10 +405,10 @@ export default function Dashboard() {
           </View>
         )}
 
-        {dashboard.weeklySummary && <WeeklyCard summary={dashboard.weeklySummary} />}
+        {dashboard.weeklySummary && !vencido && <WeeklyCard summary={dashboard.weeklySummary} />}
 
         <View style={styles.atalhos}>
-          {temDetalhe && (
+          {temDetalhe && !vencido && (
             <Atalho texto="De onde vem a estimativa" onPress={() => router.push('/projecao' as Href)} />
           )}
           {fonte !== 'demo' && (

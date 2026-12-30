@@ -9,7 +9,7 @@
  * Extraído de routes/chat.ts sem mudar comportamento.
  */
 
-import type { ClaimPermission } from '@pulso/core';
+import { dataFreshness, type ClaimPermission } from '@pulso/core';
 
 import {
   askPulso,
@@ -25,7 +25,7 @@ import {
 import { recordAiUsage, type AiCallUsage } from '../ai/usage';
 import type { Sql } from '../db';
 import { findCompany, type CompanyRow } from '../http';
-import { assertWithinChatQuota } from '../quota';
+import { assertWithinChatQuota, saoPauloToday } from '../quota';
 import { EMPTY_SPECIALIST, loadSpecialistContext, type SpecialistContext } from './specialist';
 
 export type ConversationChannel = ChatChannel;
@@ -104,6 +104,7 @@ async function loadChatContext(
   sql: Sql,
   company: CompanyRow,
   snapshot: SnapshotRow,
+  today: string,
 ): Promise<{ context: ChatContext; stage: string | null; ruleKeys: string[] }> {
   const companyId = company.id;
 
@@ -159,6 +160,8 @@ async function loadChatContext(
     profile: { name: company.name, niche: company.niche },
     cadastro,
     asOf: snapshot.as_of,
+    today,
+    freshness: dataFreshness(snapshot.payload, snapshot.as_of, today),
     indicators: snapshot.payload,
     alerts: alertRows.map((a) => ({
       ruleKey: a.rule_key,
@@ -195,10 +198,12 @@ async function loadChatContext(
     permissions,
   };
 
+  // orientação de estágio e de aviso é para a situação de AGORA: número vencido não aciona
+  const vencido = context.freshness?.level === 'vencido';
   return {
     context,
-    stage: diagCurrent?.stage ?? null,
-    ruleKeys: alertRows.map((a) => a.rule_key as string),
+    stage: vencido ? null : (diagCurrent?.stage ?? null),
+    ruleKeys: vencido ? [] : alertRows.map((a) => a.rule_key as string),
   };
 }
 
@@ -237,7 +242,7 @@ export async function converse(deps: ConversationDeps, input: ConverseInput): Pr
     .reverse()
     .map((r) => ({ role: r.role as ChatTurn['role'], content: r.content as string }));
 
-  const { context, stage, ruleKeys } = await loadChatContext(sql, company, snapshot);
+  const { context, stage, ruleKeys } = await loadChatContext(sql, company, snapshot, saoPauloToday());
 
   // o que o especialista ensinou para esta situação (só o PUBLICADO). Best-effort:
   // se a leitura falhar, a conversa segue como antes, sem orientação.
@@ -326,7 +331,8 @@ export async function converseAsSpecialist(
     };
   }
 
-  const { context, stage, ruleKeys } = await loadChatContext(sql, company, snapshot);
+  // no ensaio, "hoje" é o dia do retrato: a empresa de teste não pode envelhecer
+  const { context, stage, ruleKeys } = await loadChatContext(sql, company, snapshot, snapshot.as_of);
   const specialist = await loadSpecialistContext(sql, {
     niche: company.niche,
     stage,

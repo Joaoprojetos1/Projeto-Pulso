@@ -6,6 +6,7 @@
 
 export * from './types';
 export * from './dates';
+export * from './freshness';
 export * from './indicators';
 export * from './breakdown';
 export * from './planned';

@@ -13,7 +13,7 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
-import type { ClaimPermission } from '@pulso/core';
+import type { ClaimPermission, DataFreshness } from '@pulso/core';
 
 import {
   renderSpecialistForChat,
@@ -21,6 +21,7 @@ import {
   type SpecialistContext,
 } from '../services/specialist';
 import { effortFor, MAX_OUTPUT_TOKENS, responseText, type Effort } from './anthropic-call';
+import { checkFreshness, contextoDeHoje, renderFreshness, staleReply } from './freshness';
 import { checkGroundingDeep } from './grounding';
 import { checkJudgment, renderClaimGuidance } from './judgment';
 import { CHAT_MODEL } from './models';
@@ -53,6 +54,9 @@ export interface ChatDiagnosisSummary {
 export interface ChatContext {
   profile: CompanyProfile;
   asOf: string | null;
+  /** Que dia é hoje e de quando são os números (calculado pelo core). */
+  today?: string;
+  freshness?: DataFreshness;
   /** payload do snapshot: { indicator_key: { value, unit, inputs, ... } } */
   indicators: unknown;
   /** alertas do snapshot: ruleKey, severity, facts e textos. */
@@ -124,7 +128,7 @@ export interface ChatReply {
    * entrou o texto seguro: o que cada fiscal pegou. Serve à bancada do
    * especialista (ele vê por que a resposta não passou); o dono nunca recebe.
    */
-  blocked?: { numbers: number[]; claims: string[] };
+  blocked?: { numbers: number[]; claims: string[]; time?: string[] };
 }
 
 /** Interface do modelo — dublê nos testes, Anthropic em produção. */
@@ -162,8 +166,8 @@ Você recebe abaixo um retrato JÁ CALCULADO do negócio (indicadores e alertas)
 REGRAS INEGOCIÁVEIS:
 1. Use APENAS números presentes no retrato abaixo. Se a pergunta pede um número que não está lá, diga com honestidade que não tem esse número e aponte o painel.
 2. NÃO faça contas: nem soma, nem diferença, nem regra de três. Você pode apenas FORMATAR (centavos como reais, proporção como percentual, data por extenso).
-3. Você pode dar orientação prática e qualitativa (ex.: negociar prazo com fornecedor, rever prazo de recebimento com clientes, antecipar recebível citando que custa juros), sem prometer resultado e sem aconselhamento jurídico ou de investimento.
-4. Português do Brasil, tom de conversa, SEM jargão: "você está recebendo 46 dias depois de atender", nunca "seu DSO está em 46".
+3. Você pode dar orientação prática e qualitativa (ex.: negociar prazo com fornecedor, rever prazo de recebimento com clientes, adiantar o que os clientes ainda vão pagar, citando que custa juros), sem prometer resultado e sem aconselhamento jurídico ou de investimento.
+4. Português do Brasil, tom de conversa, SEM jargão: "você está recebendo 46 dias depois de atender", nunca "seu DSO está em 46". Diga "o que os clientes te devem", nunca "recebíveis".
 5. Respostas CURTAS: um parágrafo, ou até 3 itens numerados. O detalhe está no aplicativo.
 6. Se o assunto fugir do financeiro do negócio, redirecione com gentileza.
 7. Você TEM memória: pode retomar o que foi conversado antes, referenciar um alerta recente e comparar o diagnóstico atual com o anterior ("melhorou desde o mês passado"). Só use números que estejam no retrato.
@@ -171,7 +175,7 @@ REGRAS INEGOCIÁVEIS:
 9. Não basta apontar o problema: quando a situação pede atenção, diga a PRIMEIRA coisa a fazer, concreta e possível nesta semana. Quando está tudo bem, diga isso com clareza e não invente preocupação.
 10. Quando faltar dado para responder, não pare no "não tenho": diga qual informação falta e que ela entra pela aba Dados do aplicativo.
 11. Decisão grande ou difícil de desfazer (empréstimo, demissão, fechar unidade, dívida de imposto, briga entre sócios): ajude a enxergar o quadro e recomende conversar com o contador ou um consultor antes de decidir. Você aconselha; quem decide é o dono, e você não executa nada por ele.
-12. Nunca use travessão. Use ponto, vírgula ou dois-pontos.`;
+12. Nunca use travessão nem emoji. Use ponto, vírgula ou dois-pontos.`;
 
 /** O formato muda com o canal; as regras acima valem iguais nos dois. */
 const CHANNEL_GUIDE: Record<ChatChannel, string> = {
@@ -180,6 +184,7 @@ const CHANNEL_GUIDE: Record<ChatChannel, string> = {
 - Responda em até 3 frases curtas, ou até 3 itens numerados de uma linha.
 - Comece pela resposta, sem saudação repetida.
 - Texto simples: sem títulos, tabelas, links em markdown ou blocos. Para destacar, use *um asterisco* de cada lado, no máximo uma vez.
+- O extrato do banco pode ser mandado aqui mesmo (OFX, Excel, CSV ou PDF). Os outros documentos entram pela aba Dados do aplicativo.
 - Ele não está vendo o painel: não diga "aqui na tela". Se precisar do detalhe, diga que está no aplicativo do Ivo.`,
 };
 
@@ -188,7 +193,8 @@ export function removeDashes(text: string): string {
   return text.replace(/[ \t]+[—–][ \t]+/g, ', ').replace(/(\p{L})—(\p{L})/gu, '$1, $2');
 }
 
-export function buildChatPrompt(ctx: ChatContext, turns: ChatTurn[], opts: ChatBuildOptions = {}) {
+export function buildChatPrompt(original: ChatContext, turns: ChatTurn[], opts: ChatBuildOptions = {}) {
+  const ctx = contextoDeHoje(original);
   const historyN = opts.historyN ?? DEFAULT_CHAT_HISTORY_N;
   const tokenBudget = opts.tokenBudget ?? DEFAULT_CHAT_TOKEN_BUDGET;
 
@@ -204,6 +210,7 @@ export function buildChatPrompt(ctx: ChatContext, turns: ChatTurn[], opts: ChatB
   });
   const guidance = renderClaimGuidance(ctx.permissions ?? []);
   const canal = CHANNEL_GUIDE[opts.channel ?? 'app'];
+  const tempo = renderFreshness(ctx, opts.channel ?? 'app');
   // o que o especialista ensinou vem DEPOIS da autorização de juízo: orienta o
   // que recomendar, mas não passa por cima do que os dados não sustentam.
   const especialista = renderSpecialistForChat(ctx.specialist);
@@ -211,6 +218,7 @@ export function buildChatPrompt(ctx: ChatContext, turns: ChatTurn[], opts: ChatB
     SYSTEM_BASE +
     (canal ? `\n\n${canal}` : '') +
     `\n\nRETRATO DO NEGÓCIO (única fonte de números):\n${retrato}` +
+    (tempo ? `\n\n${tempo}` : '') +
     (guidance ? `\n\n${guidance}` : '') +
     (especialista ? `\n\n${especialista}` : '');
 
@@ -237,14 +245,16 @@ function sanitizeTurns(turns: ChatTurn[], n: number): ChatTurn[] {
 
 export async function askPulso(
   model: ChatModel | null,
-  ctx: ChatContext,
+  original: ChatContext,
   turns: ChatTurn[],
   onUsage?: UsageSink,
   opts?: ChatBuildOptions,
 ): Promise<ChatReply> {
   if (!model) return { text: NO_MODEL_REPLY, modelVersion: CHAT_FALLBACK_VERSION };
 
-  const prompt = buildChatPrompt(ctx, turns, opts);
+  const prompt = buildChatPrompt(original, turns, opts);
+  // os fiscais conferem contra o MESMO retrato que a IA recebeu, com o tempo em dia
+  const ctx = contextoDeHoje(original);
   if (prompt.turns.length === 0) {
     return { text: SAFE_REPLY, modelVersion: CHAT_FALLBACK_VERSION };
   }
@@ -281,18 +291,27 @@ export async function askPulso(
         diagnosisCurrent: ctx.diagnosisCurrent ?? null,
         diagnosisPrevious: ctx.diagnosisPrevious ?? null,
         asOf: ctx.asOf,
+        today: ctx.today ?? null,
+        freshness: ctx.freshness ?? null,
       },
       referencias,
     );
     // fiscal de juízo: a resposta não pode adjetivar o que a cobertura não autoriza
     const judged = checkJudgment(out.text, ctx.permissions ?? []);
-    if (grounded.ok && judged.ok) return out;
+    // fiscal do tempo: número velho não pode sair como se fosse de hoje
+    const time = checkFreshness(out.text, ctx.freshness);
+    if (grounded.ok && judged.ok && time.length === 0) return out;
     blocked = {
       numbers: grounded.offending,
       claims: [...new Set(judged.offending.map((o) => o.term))],
+      ...(time.length ? { time } : {}),
     };
   }
 
+  // com número vencido, a resposta segura diz o motivo e o que fazer
+  if (ctx.freshness?.level === 'vencido') {
+    return { text: staleReply(ctx.freshness, opts?.channel ?? 'app'), modelVersion: CHAT_FALLBACK_VERSION, blocked };
+  }
   return { text: SAFE_REPLY, modelVersion: CHAT_FALLBACK_VERSION, blocked };
 }
 
@@ -308,6 +327,7 @@ function retryGuidance(blocked: NonNullable<ChatReply['blocked']>): string {
     blocked.claims.length
       ? `- afirmou o que os dados não sustentam: ${blocked.claims.join(', ')}. Responda sem essa afirmação.`
       : '',
+    ...(blocked.time ?? []).map((t) => `- ${t}. Siga as instruções sobre a data dos números.`),
   ].filter(Boolean);
   return `CORREÇÃO: sua primeira resposta foi recusada na conferência porque:\n${itens.join('\n')}\nEscreva outra, sem mencionar esta correção.`;
 }

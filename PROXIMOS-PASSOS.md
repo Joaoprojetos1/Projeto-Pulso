@@ -21,7 +21,8 @@ Besley e menu flutuante com cinco áreas. Regras em `packages/tokens/DESIGN.md`
 letra, o rosto e as telas atuais; a capa fica sem imagem (a ilustração de balcão
 feita no Gemini foi recusada pelo João). Falta refazer `site/og.png`, que ainda tem a arte antiga.
 Falta conferir as telas de operação. A IA nova ainda não foi conferida em produção
-com uma empresa de verdade; vale fazer algumas perguntas pelo app.
+com uma empresa de verdade; o primeiro teste pelo WhatsApp (30/12) foi com números de julho
+e mostrou que faltava a idade do dado (`packages/core/src/freshness.ts`).
 
 O código não é mais o gargalo. Das 21 tarefas abertas no mapa, a maioria espera
 uma decisão ou uma pessoa, não programação.

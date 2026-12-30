@@ -6,6 +6,7 @@ import {
   compareToMarket,
   computeAll,
   CORE_VERSION,
+  dataFreshness,
   diagnose,
   evaluate,
   getSegment,
@@ -358,6 +359,8 @@ export async function buildDashboard(sql: Sql, company: CompanyRow) {
       asOf: snapshot.as_of,
       coreVersion: snapshot.core_version,
       computedAt: snapshot.computed_at,
+      // idade dos números contra HOJE: o app avisa quando eles envelhecem
+      freshness: dataFreshness(snapshot.payload, asOf, saoPauloToday()),
       indicators: snapshot.payload,
     },
     comparativos: montarComparativos(

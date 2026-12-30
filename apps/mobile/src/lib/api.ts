@@ -108,6 +108,15 @@ export interface CadastroContext {
   semControleEstoque: boolean;
 }
 
+export interface DataFreshnessJson {
+  /** dia do último saldo conhecido */
+  dataOn: string;
+  ageDays: number;
+  level: 'recente' | 'antigo' | 'vencido';
+  /** dias de hoje até o caixa zerar */
+  zeroInDays: number | null;
+}
+
 export interface DashboardJson {
   company: { id: string; name: string; niche: string };
   /** Segmento da empresa (null = só núcleo universal). */
@@ -120,6 +129,8 @@ export interface DashboardJson {
     asOf: string;
     coreVersion: string;
     computedAt: string;
+    /** Idade dos números contra hoje, contada pelo servidor (ausente na demonstração). */
+    freshness?: DataFreshnessJson;
     indicators: Record<string, IndicatorJson>;
   };
   /** Tendência atual × anterior dos indicadores de topo (quando há histórico). */

@@ -33,7 +33,8 @@ export default function Projecao() {
   const p30 = projecao?.find((p) => p.horizonDays === 30) ?? null;
 
   const projInputs = (ind?.cash_projection?.inputs ?? {}) as Record<string, unknown>;
-  const zeroInDays = typeof projInputs.zeroInDays === 'number' ? projInputs.zeroInDays : null;
+  const idade = dashboard?.snapshot.freshness;
+  const zeroInDays = idade ? idade.zeroInDays : typeof projInputs.zeroInDays === 'number' ? projInputs.zeroInDays : null;
 
   const saldoInputs = (ind?.cash_balance?.inputs ?? {}) as Record<string, unknown>;
   const saldoObservadoEm = typeof saldoInputs.observedOn === 'string' ? saldoInputs.observedOn : null;
@@ -62,12 +63,18 @@ export default function Projecao() {
                 : `Estimativa a partir do saldo de ${brl(saldoHoje)} que você informou.`}
           </Text>
 
-          <LinhaTempoCaixa
-            zeroInDays={zeroInDays}
-            zeroOn={zeroOn}
-            saudavel={saudavel}
-            cor={saudavel ? colors.vivo : colors.criticoTexto}
-          />
+          {idade?.level === 'vencido' ? (
+            <Text style={styles.detalhe}>
+              Esses números são de {idade.ageDays} dias atrás e não valem mais como previsão. Envie um extrato novo.
+            </Text>
+          ) : (
+            <LinhaTempoCaixa
+              zeroInDays={zeroInDays}
+              zeroOn={zeroOn}
+              saudavel={saudavel}
+              cor={saudavel ? colors.vivo : colors.criticoTexto}
+            />
+          )}
         </View>
 
         {composicao ? (

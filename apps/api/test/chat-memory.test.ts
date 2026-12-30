@@ -53,7 +53,7 @@ async function seedCompany(): Promise<string> {
   const [c] = await sql`INSERT INTO companies (name) VALUES ('Clínica Memória') RETURNING id`;
   const [s] = await sql`
     INSERT INTO indicator_snapshots (company_id, as_of, core_version, payload, diagnosis)
-    VALUES (${c.id}, '2026-07-15', 'test',
+    VALUES (${c.id}, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'test',
             ${sql.json({ cash_balance: { key: 'cash_balance', value: 1_500_000, unit: 'cents', inputs: {} } })},
             ${sql.json({ stage: 'pressao', drivers: [], transitions: { previousStage: 'atencao', direction: 'piorou' }, facts: {}, text: { title: 'Sob pressão', body: 'Alguns sinais apertam o caixa.' } })})
     RETURNING id`;
