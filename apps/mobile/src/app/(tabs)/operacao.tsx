@@ -18,6 +18,7 @@ import {
   Switch,
   Text,
   TextInput,
+  Platform,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -40,7 +41,8 @@ const SEGMENT_LABEL: Record<string, string> = {
 export default function Operacao() {
   const { token, ehAdmin } = usePulso();
   const { width } = useWindowDimensions();
-  const denso = width >= 720;
+  // no navegador o app vive numa coluna de celular (+html.tsx), por mais larga que seja a janela
+  const denso = Platform.OS !== 'web' && width >= 720;
 
   const [linhas, setLinhas] = useState<AdminOverviewRow[] | null>(null);
   const [resumo, setResumo] = useState<AdminSummary | null>(null);
