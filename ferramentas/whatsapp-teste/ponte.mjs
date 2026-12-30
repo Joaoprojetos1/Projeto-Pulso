@@ -1,0 +1,111 @@
+/**
+ * PONTE DE TESTE do WhatsApp. Liga um número À PARTE (pelo QR code, como o
+ * WhatsApp Web) ao mesmo cérebro do Ivo que atende o aplicativo.
+ *
+ * Só para teste: não é o canal oficial, contraria os termos do WhatsApp e o
+ * número pode ser bloqueado. O canal de verdade é o da Meta, já no servidor.
+ *
+ * A sessão do QR code vale como senha do WhatsApp: fica FORA do repositório.
+ * Nada de conteúdo nem telefone é escrito na tela ou em arquivo.
+ */
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+
+import makeWASocket, { DisconnectReason, normalizeMessageContent, useSqliteAuthState } from 'baileys';
+import qrcode from 'qrcode-terminal';
+
+import { criarFreio, deveLer, lerConteudo, perguntarAoIvo, telefoneDoJid } from './nucleo.mjs';
+
+const API = (process.env.IVO_API_URL ?? 'https://pulso-api-9byl.onrender.com').replace(/\/$/, '');
+const PASTA = process.env.IVO_PONTE_PASTA ?? path.join(homedir(), 'insumos-pulso', 'whatsapp-teste');
+mkdirSync(PASTA, { recursive: true });
+
+const arquivoSegredo = path.join(PASTA, 'segredo.txt');
+if (!existsSync(arquivoSegredo)) writeFileSync(arquivoSegredo, randomBytes(32).toString('hex'));
+const segredo = readFileSync(arquivoSegredo, 'utf8').trim();
+
+const diga = (t) => console.log(`${new Date().toLocaleTimeString('pt-BR')}  ${t}`);
+// a biblioteca escreveria telefone e conteúdo no log: calada
+const mudo = { level: 'silent', child: () => mudo, trace() {}, debug() {}, info() {}, warn() {}, error() {} };
+
+const { state, saveCreds, close } = await useSqliteAuthState({
+  dbPath: path.join(PASTA, 'sessao.db'),
+  driver: 'node:sqlite',
+});
+
+const podeResponder = criarFreio();
+const ligados = new Set(); // quem o servidor já reconheceu: só esses veem "digitando"
+let fila = Promise.resolve();
+let tentativas = 0;
+
+async function atender(sock, msg) {
+  const chat = msg.key.remoteJid;
+  // o WhatsApp pode esconder o telefone atrás de um identificador (@lid)
+  const telefone =
+    telefoneDoJid(chat) ??
+    telefoneDoJid(msg.key.remoteJidAlt) ??
+    telefoneDoJid(await sock.signalRepository.lidMapping.getPNForLID(chat));
+  if (!telefone) return diga('mensagem sem telefone identificável: ignorada');
+
+  const conteudo = lerConteudo(normalizeMessageContent(msg.message));
+  if (!conteudo) return;
+  if (!podeResponder(telefone, Date.now())) return diga('muitas mensagens seguidas do mesmo contato: em pausa');
+
+  const inicio = Date.now();
+  if (ligados.has(telefone)) await sock.sendPresenceUpdate('composing', chat).catch(() => {});
+  const out = await perguntarAoIvo({ api: API, segredo, mensagem: { from: telefone, id: msg.key.id, ...conteudo } });
+  if (!out.reply) return diga(out.linked === false ? 'número não cadastrado no Ivo: em silêncio' : 'nada a responder');
+  ligados.add(telefone);
+  await sock.sendMessage(chat, { text: out.reply });
+  diga(`respondido (${conteudo.type}) em ${Math.round((Date.now() - inicio) / 1000)}s`);
+}
+
+function ligar() {
+  const sock = makeWASocket({
+    auth: state,
+    logger: mudo,
+    markOnlineOnConnect: false, // o celular continua recebendo as notificações
+    syncFullHistory: false,
+    shouldSyncHistoryMessage: () => false,
+  });
+  sock.ev.on('creds.update', saveCreds);
+
+  sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+    if (qr) {
+      console.log('\nNo celular do número de TESTE: WhatsApp > Aparelhos conectados > Conectar aparelho\n');
+      qrcode.generate(qr, { small: true });
+    }
+    if (connection === 'open') {
+      tentativas = 0;
+      diga('conectado. Deixe esta janela aberta. Para parar: Ctrl+C');
+    }
+    if (connection !== 'close') return;
+
+    const codigo = lastDisconnect?.error?.output?.statusCode;
+    const definitivo = {
+      [DisconnectReason.loggedOut]: `o aparelho foi desconectado. Apague ${path.join(PASTA, 'sessao.db')} e ligue de novo para outro QR code.`,
+      [DisconnectReason.forbidden]: 'o WhatsApp recusou este número (pode ter sido bloqueado). Não insista.',
+      [DisconnectReason.connectionReplaced]: 'a ponte já está aberta em outra janela.',
+    }[codigo];
+    if (definitivo) {
+      diga(definitivo);
+      close();
+      process.exit(1);
+    }
+    const espera = codigo === DisconnectReason.restartRequired ? 0 : Math.min(60, 2 ** ++tentativas) * 1000;
+    diga(`conexão caiu (${codigo ?? 'sem código'}), religando`);
+    setTimeout(ligar, espera);
+  });
+
+  sock.ev.on('messages.upsert', ({ messages, type }) => {
+    for (const msg of messages) {
+      if (!deveLer(msg, type, Date.now() / 1000)) continue;
+      fila = fila.then(() => atender(sock, msg)).catch((e) => diga(`não consegui responder: ${e.message}`));
+    }
+  });
+}
+
+diga(`ponte de teste do Ivo, servidor ${API}`);
+ligar();

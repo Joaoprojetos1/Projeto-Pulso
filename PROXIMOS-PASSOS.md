@@ -96,9 +96,10 @@ projeto sempre que mudar aviso, régua ou campo da bancada.
   abre sozinha quando houver credencial.
 - **WhatsApp de teste (fora da Meta).** O servidor já tem a porta
   (`POST /channels/whatsapp/bridge`), desligada até existir
-  `PULSO_WHATSAPP_BRIDGE_SECRET` (32 caracteres ou mais) no Render. Falta o
-  programa que conecta o número à parte e roda no computador do João; o candidato
-  é o Baileys (MIT) e o download espera o ok dele. Só para teste: contraria os
+  `PULSO_WHATSAPP_BRIDGE_SECRET` (32 caracteres ou mais) no Render. O
+  programa que conecta o número à parte está em `ferramentas/whatsapp-teste`  (ler
+  o `LEIA.md`) e já mostra o QR code; falta o João ler o código e pôr o
+  segredo no Render. Só para teste: contraria os
   termos do WhatsApp e o número pode ser bloqueado.
 - **Republicar o app do navegador:** `pnpm publicar-app` na raiz, depois
   `git add -f -A site/app`, commit e push.

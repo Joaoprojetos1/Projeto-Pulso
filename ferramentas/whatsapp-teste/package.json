@@ -1,0 +1,14 @@
+{
+  "name": "ivo-whatsapp-teste",
+  "private": true,
+  "type": "module",
+  "description": "Ponte de TESTE: liga um numero proprio de WhatsApp ao Ivo. Nao usar em producao.",
+  "scripts": {
+    "start": "node ponte.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "baileys": "7.3.1",
+    "qrcode-terminal": "0.12.0"
+  }
+}
