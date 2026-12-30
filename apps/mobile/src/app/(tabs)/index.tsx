@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ConectarWhatsApp } from '@/components/conectar-whatsapp';
 import { CountUpMoney } from '@/components/count-up-money';
 import { LinhaTempoCaixa } from '@/components/linha-tempo-caixa';
 import { Visto, Volta } from '@/components/marcas';
@@ -120,6 +121,7 @@ export default function Dashboard() {
                 Me mostre os números do seu negócio e eu começo a cuidar do caixa com você.
               </Text>
               <PrimeirosPassos passos={montarPassos(null)} />
+              <ConectarWhatsApp />
             </>
           )}
         </ScrollView>
@@ -347,6 +349,7 @@ export default function Dashboard() {
           <Text style={styles.falaTexto}>Pergunte ao Ivo</Text>
           <Text style={styles.seta}>›</Text>
         </Pressable>
+        <ConectarWhatsApp />
 
         {/* ===== os indicadores do ramo ===== */}
         {(dashboard.segmentIndicators?.length ?? 0) > 0 && (

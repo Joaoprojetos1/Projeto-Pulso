@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import makeWASocket, { DisconnectReason, downloadMediaMessage, normalizeMessageContent, useSqliteAuthState } from 'baileys';
 import qrcode from 'qrcode-terminal';
 
-import { criarFreio, deveLer, lerConteudo, MAXIMO_ARQUIVO, perguntarAoIvo, telefoneDoJid } from './nucleo.mjs';
+import { avisarNumero, criarFreio, deveLer, lerConteudo, MAXIMO_ARQUIVO, perguntarAoIvo, telefoneDoJid } from './nucleo.mjs';
 
 const API = (process.env.IVO_API_URL ?? 'https://pulso-api-9byl.onrender.com').replace(/\/$/, '');
 const PASTA = process.env.IVO_PONTE_PASTA ?? path.join(homedir(), 'insumos-pulso', 'whatsapp-teste');
@@ -44,11 +44,18 @@ let lendoQr = false; // QR code na tela, esperando o celular
 // tela limpa (com o histórico): um QR code vencido à vista seria lido por engano
 const limparTela = () => process.stdout.write('\x1b[2J\x1b[3J\x1b[H');
 
+const daqui = (nome) => readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), nome));
+
 /** A cara do Ivo no número de teste. Mudou aqui, muda na próxima vez que ligar. */
 const PERFIL = {
   nome: 'Ivo',
   recado: 'O conselheiro do seu negócio. seuivo.com.br',
-  foto: readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'perfil.jpg')), // 640x640
+  foto: daqui('perfil.jpg'), // 640x640
+  // só existem em conta WhatsApp Business
+  capa: daqui('capa.jpg'), // 1280x720; o rosto do perfil cobre a parte de baixo
+  descricao:
+    'Eu sou o Ivo. Leio o extrato do seu negócio, explico os números e aviso antes de o caixa apertar. Pergunte por aqui ou mande o seu extrato.',
+  site: 'https://seuivo.com.br',
 };
 const arquivoPerfil = path.join(PASTA, 'perfil-aplicado.json');
 
@@ -65,6 +72,9 @@ async function vestirPerfil(sock) {
       }),
     recado: () => sock.updateProfileStatus(PERFIL.recado),
     nome: () => sock.updateProfileName(PERFIL.nome),
+    capa: () => sock.updateCoverPhoto(PERFIL.capa),
+    descricao: () => sock.updateBussinesProfile({ description: PERFIL.descricao }),
+    site: () => sock.updateBussinesProfile({ websites: [PERFIL.site] }),
   };
   for (const [parte, mudar] of Object.entries(aplicar)) {
     const marca = createHash('sha256').update(PERFIL[parte]).digest('hex');
@@ -136,6 +146,8 @@ function ligar() {
       diga('conectado. Deixe esta janela aberta. Para parar: Ctrl+C');
       // espera a sincronização inicial, sem a qual o WhatsApp recusa trocar o nome
       setTimeout(() => void vestirPerfil(sock), 8000);
+      const numero = telefoneDoJid(sock.user?.id);
+      if (numero) avisarNumero({ api: API, segredo, numero }).catch((e) => diga(`não avisei o número ao servidor: ${e.message}`));
     }
     if (connection !== 'close') return;
 

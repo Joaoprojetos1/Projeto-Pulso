@@ -11,10 +11,8 @@ o número pode ser bloqueado. Nunca usar com dado de cliente real.
 3. No celular do número de teste: WhatsApp > Aparelhos conectados > Conectar aparelho.
 4. No Render (serviço `pulso-api`), a variável `PULSO_WHATSAPP_BRIDGE_SECRET` tem de
    ser igual ao conteúdo de `~\insumos-pulso\whatsapp-teste\segredo.txt`.
-5. No app, com conta de operação, em Conta > Ivo no WhatsApp, informar o número de
-   onde você vai **escrever** (não o número de teste).
-6. O app mostra um código. Desse WhatsApp, mandar `IVO` e o código para o número de
-   teste. O Ivo responde que ligou.
+5. No app, com conta de operação, em Conta > Conectar WhatsApp, tocar no botão e
+   enviar a mensagem pronta. O Ivo responde que conectou.
 
 O Ivo só responde a número ligado. Para qualquer outro, fica em silêncio, e arquivo
 de quem não está ligado não é baixado.

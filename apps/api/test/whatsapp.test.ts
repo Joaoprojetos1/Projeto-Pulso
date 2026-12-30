@@ -221,11 +221,12 @@ describe('MetaWhatsAppSender.download', () => {
 });
 
 describe('código e resposta do dono', () => {
-  it('código: com ou sem "ivo"; número no meio da conversa não é código', () => {
-    expect(readCode('IVO 482913')).toEqual({ code: '482913', explicit: true });
-    expect(readCode(' 482913. ')).toEqual({ code: '482913', explicit: false });
-    expect(readCode('vendi 482913 esse mês')).toBeNull();
-    expect(readCode('4829130')).toBeNull();
+  it('código: sai da mensagem pronta; número de conversa não é código', () => {
+    expect(readCode('Oi, Ivo! Meu código é 48219-07355')).toBe('4821907355');
+    expect(readCode('meu codigo 4821907355, obrigado')).toBe('4821907355');
+    expect(readCode('Meu co\u0301digo e\u0301 48219-07355')).toBe('4821907355');
+    expect(readCode('vendi 48219-07355 esse mês')).toBeNull();
+    expect(readCode('o código do produto é 48219')).toBeNull();
   });
   it('só sim e não inequívocos contam', () => {
     expect(['Sim', 'sim!', 'S', 'pode guardar'].map(readAnswer)).toEqual(Array(4).fill('sim'));

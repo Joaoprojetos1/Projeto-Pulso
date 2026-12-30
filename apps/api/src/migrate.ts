@@ -42,6 +42,7 @@ const MIGRATIONS: Array<[name: string, file: string]> = [
   ['0030_default_niche', '0030_default_niche.sql'],
   ['0031_specialist', '0031_specialist.sql'],
   ['0032_whatsapp_posse_e_arquivo', '0032_whatsapp_posse_e_arquivo.sql'],
+  ['0033_whatsapp_um_toque', '0033_whatsapp_um_toque.sql'],
 ];
 
 export async function migrate(sql: Sql): Promise<string[]> {

@@ -15,8 +15,7 @@ de produto foi em 23/09 (ajustes do site e CNPJ).
 **Retomada em 29/12/2026.** O João pediu para avançar até o app pronto sem
 esperar o Marco, que está sem tempo: usar o que ele já deixou escrito, sem perder
 a essência. Já feito: a conversa da IA (teto de resposta, memória, tom de
-conselho, formato do WhatsApp), o WhatsApp de teste (falta ler o QR code e pôr o
-segredo no Render) e a identidade nova do app: fundo escuro, rosto do Ivo, letra
+conselho, formato do WhatsApp), o WhatsApp de teste (conectado) e a identidade nova do app: fundo escuro, rosto do Ivo, letra
 Besley e menu flutuante com cinco áreas. Regras em `packages/tokens/DESIGN.md`
 ("seu Ivo" é "o Ivo que é seu", não um senhor). O site já usa a mesma
 letra, o rosto e as telas atuais; a capa fica sem imagem (a ilustração de balcão
@@ -96,18 +95,19 @@ projeto sempre que mudar aviso, régua ou campo da bancada.
   `PULSO_WHATSAPP_VERIFY_TOKEN` e `PULSO_WHATSAPP_APP_SECRET` (sem este último o
   canal não liga, de propósito) no Render e o cadastro do webhook
   (`/webhooks/whatsapp`). O canal está construído e desligado; a tela do app
-  abre sozinha quando houver credencial. `PULSO_WHATSAPP_NUMBER` (opcional)
-  acende o botão "Abrir o WhatsApp" na tela do código.
-- **O que o WhatsApp já faz** (na ponte e na Meta, mesmo código): prova de posse
-  do número por código (`services/whatsapp-link.ts`), extrato com resumo e "sim"
+  abre sozinha quando houver credencial. `PULSO_WHATSAPP_NUMBER` é
+  o número do Ivo: sem ele, o botão "Conectar WhatsApp" não tem para onde abrir
+  (no teste, a ponte informa o número sozinha).
+- **O que o WhatsApp já faz** (na ponte e na Meta, mesmo código): conexão
+  em um toque, com mensagem pronta (`services/whatsapp-link.ts`), extrato com resumo e "sim"
   do dono (`services/whatsapp-files.ts`) e conversa. Só o extrato entra por lá;
   folha, maquininha, relatório e foto ainda não. Próxima fatia: foto de documento.
 - **WhatsApp de teste (fora da Meta).** O servidor já tem a porta
-  (`POST /channels/whatsapp/bridge`), desligada até existir
-  `PULSO_WHATSAPP_BRIDGE_SECRET` (32 caracteres ou mais) no Render. O
+  (`POST /channels/whatsapp/bridge`), ligada
+  desde 30/12/2026 pelo `PULSO_WHATSAPP_BRIDGE_SECRET` no Render. O
   programa que conecta o número à parte está em `ferramentas/whatsapp-teste`  (ler
-  o `LEIA.md`) e já mostra o QR code; falta o João ler o código e pôr o
-  segredo no Render. Só para teste: contraria os
+  o `LEIA.md`) e precisa ficar aberto no computador para o
+  Ivo responder. Só para teste: contraria os
   termos do WhatsApp e o número pode ser bloqueado.
 - **Republicar o app do navegador:** `pnpm publicar-app` na raiz, depois
   `git add -f -A site/app`, commit e push.

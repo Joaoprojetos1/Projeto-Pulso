@@ -263,8 +263,8 @@ export default function Conta() {
           {/* item 2.11: a tela do opt-in existe; ela é que diz se o canal já está
               no ar (o servidor responde `available`), então aqui é só a porta. */}
           <Linha
-            icon="notifications-outline"
-            label="Ivo no WhatsApp"
+            icon="logo-whatsapp"
+            label="Conectar WhatsApp"
             sub="Perguntar e mandar o extrato por mensagem"
             onPress={demo ? undefined : () => router.push('/whatsapp' as Href)}
           />

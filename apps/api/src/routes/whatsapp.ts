@@ -1,4 +1,4 @@
-import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ChatModel } from '../ai/chat';
 import type { AlertWriterModel } from '../ai/writer';
@@ -6,7 +6,6 @@ import { companyFromRequest, userFromRequest } from '../auth';
 import {
   answerIncoming,
   NOT_LINKED_REPLY,
-  normalizePhone,
   parseIncomingMessages,
   toMetaReply,
   verifyMetaSignature,
@@ -20,7 +19,15 @@ import type { PushSender } from '../push';
 import { QuotaExceededError } from '../quota';
 import { CompanyNotFoundError, converse } from '../services/conversation';
 import { answerFile, FILE_TOO_BIG_REPLY, MAX_FILE_BYTES, proposeFile } from '../services/whatsapp-files';
-import { companyByPhone, confirmCode, openCode, openLink, readCode } from '../services/whatsapp-link';
+import {
+  companyByPhone,
+  confirmCode,
+  openCode,
+  openLink,
+  readCode,
+  saveTestNumber,
+  testNumber,
+} from '../services/whatsapp-link';
 
 /**
  * Canal WHATSAPP — o TRANSPORTE que faltava para ligar o canal.
@@ -62,11 +69,11 @@ const bridgeBodySchema = {
   },
 } as const;
 
-const linkBodySchema = {
+const helloBodySchema = {
   type: 'object',
-  required: ['phone'],
+  required: ['number'],
   additionalProperties: false,
-  properties: { phone: { type: 'string', minLength: 8, maxLength: 20 } },
+  properties: { number: { type: 'string', pattern: '^\\d{8,15}$' } },
 } as const;
 
 export interface WhatsAppRouteOptions {
@@ -107,10 +114,7 @@ export function registerWhatsApp(app: FastifyInstance, sql: Sql, opts: WhatsAppR
    */
   const responder = async (msg: IncomingMessage, baixar?: () => Promise<Buffer | null>): Promise<string> => {
     const codigo = msg.text === null ? null : readCode(msg.text);
-    if (codigo) {
-      const r = await confirmCode(sql, msg.from, codigo);
-      if (r) return r;
-    }
+    if (codigo) return confirmCode(sql, msg.from, codigo);
     const companyId = await resolveCompanyByPhone(msg.from);
     if (companyId && msg.type === 'document' && baixar) {
       const data = await baixar();
@@ -171,6 +175,25 @@ export function registerWhatsApp(app: FastifyInstance, sql: Sql, opts: WhatsAppR
    * nunca sai do computador da ponte.
    */
   if (bridgeSecret) {
+    // antes de ler o corpo: sem o segredo, ninguém ocupa memória com arquivo
+    const exigirSegredo = async (req: FastifyRequest, reply: FastifyReply) => {
+      const segredo = req.headers['x-bridge-secret'];
+      if (typeof segredo !== 'string' || !constantTimeEqual(segredo, bridgeSecret)) {
+        req.log.warn('whatsapp: ponte com segredo inválido');
+        return reply.code(401).send({ error: 'não autorizado' });
+      }
+    };
+
+    // ao conectar, a ponte diz em que número está: é para lá que o app abre a conversa
+    app.post<{ Body: { number: string } }>(
+      '/channels/whatsapp/bridge/hello',
+      { schema: { body: helloBodySchema }, onRequest: exigirSegredo },
+      async (req) => {
+        await saveTestNumber(sql, req.body.number);
+        return { ok: true };
+      },
+    );
+
     app.post<{
       Body: { from: string; id: string; type: string; text?: string | null; filename?: string; contentBase64?: string };
     }>(
@@ -179,14 +202,7 @@ export function registerWhatsApp(app: FastifyInstance, sql: Sql, opts: WhatsAppR
         // o arquivo vem em base64, que infla um terço
         bodyLimit: Math.ceil(MAX_FILE_BYTES * 1.4),
         schema: { body: bridgeBodySchema },
-        // antes de ler o corpo: sem o segredo, ninguém ocupa memória com arquivo
-        onRequest: async (req, reply) => {
-          const segredo = req.headers['x-bridge-secret'];
-          if (typeof segredo !== 'string' || !constantTimeEqual(segredo, bridgeSecret)) {
-            req.log.warn('whatsapp: ponte com segredo inválido');
-            return reply.code(401).send({ error: 'não autorizado' });
-          }
-        },
+        onRequest: exigirSegredo,
       },
       async (req) => {
         const { from, id, type, filename, contentBase64 } = req.body;
@@ -287,27 +303,19 @@ export function registerWhatsApp(app: FastifyInstance, sql: Sql, opts: WhatsAppR
   const canalAberto = async (req: Parameters<typeof userFromRequest>[1]) =>
     sender !== null || (bridgeSecret !== null && (await userFromRequest(sql, req))?.role === 'admin');
 
-  // Opt-in do dono logado. Informar o número só ABRE um código: o vínculo nasce
-  // quando o código chega daquele WhatsApp (services/whatsapp-link.ts).
-  app.post<{ Body: { phone: string } }>(
-    '/me/whatsapp',
-    { schema: { body: linkBodySchema } },
-    async (req, reply) => {
-      const company = await companyFromRequest(sql, req);
-      if (!company) return reply.code(401).send({ error: 'Faça login.' });
-      const phone = normalizePhone(req.body.phone);
-      // BR: 55 + DDD(2) + número(8-9) = 12 ou 13 dígitos
-      if (phone.length < 12 || phone.length > 13) {
-        return reply.code(422).send({ error: 'Informe um número de WhatsApp válido com DDD.' });
-      }
-      if (!(await canalAberto(req))) {
-        return reply.code(409).send({ error: 'O WhatsApp do Ivo ainda não está no ar.' });
-      }
-      if ((await resolveCompanyByPhone(phone)) === company.id) return { linked: true, phone };
-      const code = await openCode(sql, company.id, phone);
-      return { linked: false, pending: { phone, code } };
-    },
-  );
+  /** Para onde o app abre a conversa: o número oficial ou, no teste, o da ponte. */
+  const numeroDoIvo = async () => opts.number ?? (bridgeSecret !== null && sender === null ? testNumber(sql) : null);
+
+  // Opt-in do dono logado: abre um código e devolve a conversa pronta para enviar.
+  // O vínculo nasce quando a mensagem chega (services/whatsapp-link.ts).
+  app.post('/me/whatsapp', async (req, reply) => {
+    const company = await companyFromRequest(sql, req);
+    if (!company) return reply.code(401).send({ error: 'Faça login.' });
+    if (!(await canalAberto(req))) {
+      return reply.code(409).send({ error: 'O WhatsApp do Ivo ainda não está no ar.' });
+    }
+    return { pending: await openCode(sql, company.id, await numeroDoIvo()) };
+  });
 
   // Estado do vínculo do dono logado.
   //
@@ -328,8 +336,7 @@ export function registerWhatsApp(app: FastifyInstance, sql: Sql, opts: WhatsAppR
       phone: (row?.phone as string | undefined) ?? null,
       optedInAt: (row?.opted_in_at as string | undefined) ?? null,
       // código aberto: o app mostra de novo quando o dono volta do WhatsApp
-      pending: await openLink(sql, company.id),
-      ivoNumber: opts.number ?? null,
+      pending: await openLink(sql, company.id, await numeroDoIvo()),
     };
   });
 

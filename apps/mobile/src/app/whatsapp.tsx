@@ -9,8 +9,9 @@
  * explica que ainda não dá — em vez de ligar o dono a lugar nenhum. No dia em que
  * as credenciais entrarem no servidor, esta tela abre sozinha, sem app novo.
  *
- * POSSE: informar o número não basta. O servidor abre um código e o dono o manda
- * do próprio WhatsApp; a tela só mostra o código e espera o servidor confirmar.
+ * UM TOQUE: o dono não digita nada. O servidor devolve a conversa pronta, com um
+ * código da conta; o botão abre o WhatsApp, ele envia, e o número é o de quem
+ * mandou. A tela só espera o servidor confirmar.
  */
 
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +26,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,26 +34,15 @@ import { fetchMyWhatsApp, linkMyWhatsApp, unlinkMyWhatsApp, type WhatsAppStatusJ
 import { usePulso } from '@/lib/pulso-context';
 import { colors, fonts } from '@/theme';
 
-/** (DD) 9XXXX-XXXX enquanto digita. Guardamos só dígitos. */
-function mascara(digitos: string): string {
-  const d = digitos.slice(0, 11);
-  if (d.length <= 2) return d.length ? `(${d}` : '';
-  const corte = d.length > 10 ? 7 : 6;
-  const meio = d.slice(2, corte);
-  const fim = d.slice(corte);
-  return fim ? `(${d.slice(0, 2)}) ${meio}-${fim}` : `(${d.slice(0, 2)}) ${meio}`;
-}
-
 /** Mostra o número que veio do servidor (55 + DDD + número) em formato de gente. */
-function exibirSalvo(phone: string): string {
-  const sem55 = phone.startsWith('55') ? phone.slice(2) : phone;
-  return mascara(sem55);
+function exibir(phone: string): string {
+  const m = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(phone);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${phone}`;
 }
 
 export default function WhatsApp() {
   const { token } = usePulso();
   const [estado, setEstado] = useState<WhatsAppStatusJson | null>(null);
-  const [digitos, setDigitos] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -65,7 +54,6 @@ export default function WhatsApp() {
       .then((s) => {
         if (!vivo) return;
         setEstado(s);
-        if (s.phone) setDigitos(s.phone.startsWith('55') ? s.phone.slice(2) : s.phone);
       })
       .catch(() => {})
       .finally(() => { if (vivo) setCarregando(false); });
@@ -82,22 +70,17 @@ export default function WhatsApp() {
     return () => clearInterval(t);
   }, [esperando, token]);
 
-  const completo = digitos.length === 10 || digitos.length === 11;
-
-  async function ligar() {
-    if (!token || salvando || !completo) return;
-    setSalvando(true);
-    setErro(null);
-    try {
-      await linkMyWhatsApp(token, `55${digitos}`);
-      const s = await fetchMyWhatsApp(token);
-      setEstado(s);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não consegui ligar agora.');
-    } finally {
-      setSalvando(false);
-    }
-  }
+  // sem mensagem pronta (primeira vez ou vencida), já pede uma: assim o botão
+  // abre o WhatsApp na hora do toque, que é quando o navegador permite
+  const precisaPedir = Boolean(token && estado?.available && !estado.linked && !estado.pending && !erro);
+  useEffect(() => {
+    if (!precisaPedir || !token) return;
+    let vivo = true;
+    linkMyWhatsApp(token)
+      .then((pending) => { if (vivo) setEstado((e) => (e ? { ...e, pending } : e)); })
+      .catch(() => { if (vivo) setErro('Não consegui preparar a mensagem agora.'); });
+    return () => { vivo = false; };
+  }, [precisaPedir, token]);
 
   async function desligar() {
     if (!token || salvando) return;
@@ -141,88 +124,53 @@ export default function WhatsApp() {
           ) : estado.linked ? (
             <View style={styles.cartao}>
               <Ionicons name="checkmark-circle" size={22} color={colors.vivo} />
-              <Text style={styles.cartaoTitulo}>Ligado em {exibirSalvo(estado.phone ?? '')}</Text>
+              <Text style={styles.cartaoTitulo}>Conectado em {exibir(estado.phone ?? '')}</Text>
               <Text style={styles.cartaoTexto}>
                 Pergunte ao Ivo pelo WhatsApp, com os mesmos números do aplicativo. O extrato do banco
                 também pode ir por lá: ele lê, mostra o que entendeu e só guarda com o seu sim.
               </Text>
               <Pressable onPress={desligar} disabled={salvando} style={styles.desligar} hitSlop={8}>
                 <Text style={styles.desligarTexto}>
-                  {salvando ? 'Desligando…' : 'Desligar este número'}
+                  {salvando ? 'Desconectando…' : 'Desconectar este número'}
                 </Text>
               </Pressable>
             </View>
-          ) : estado.pending ? (
-            <>
-              <Text style={styles.intro}>
-                Agora mande esta mensagem para o Ivo, do WhatsApp {exibirSalvo(estado.pending.phone)}. É
-                assim que ele sabe que o número é seu.
-              </Text>
-              <View style={styles.codigo} accessible accessibilityLabel={`Mensagem para enviar: IVO ${estado.pending.code.split('').join(' ')}`}>
-                <Text selectable style={styles.codigoTexto}>IVO {estado.pending.code}</Text>
-              </View>
-              {estado.ivoNumber ? (
-                <Pressable
-                  style={({ pressed }) => [styles.botao, pressed && styles.pressionado]}
-                  onPress={() =>
-                    Linking.openURL(
-                      `https://wa.me/${estado.ivoNumber}?text=${encodeURIComponent(`IVO ${estado.pending?.code}`)}`,
-                    )
-                  }
-                >
-                  <Text style={styles.botaoTexto}>Abrir o WhatsApp</Text>
-                </Pressable>
-              ) : null}
-              <View style={styles.espera}>
-                <ActivityIndicator size="small" color={colors.apoio} />
-                <Text style={styles.esperaTexto}>Esperando a sua mensagem. O código vale por 15 minutos.</Text>
-              </View>
-              {erro ? <Text style={styles.erro}>{erro}</Text> : null}
-              <Pressable onPress={desligar} disabled={salvando} style={styles.trocar} hitSlop={8}>
-                <Text style={styles.trocarTexto}>Usar outro número</Text>
-              </Pressable>
-            </>
           ) : (
             <>
               <Text style={styles.intro}>
-                Informe o seu WhatsApp para perguntar ao Ivo por mensagem e mandar o extrato por lá. É o
-                mesmo Ivo do aplicativo, com os mesmos números, e só responde a você.
+                Toque no botão e envie a mensagem que já vem escrita. Pronto: o Ivo passa a responder no seu
+                WhatsApp, com os mesmos números do aplicativo.
               </Text>
-
-              <Text style={styles.rotulo}>Seu WhatsApp</Text>
-              <TextInput
-                style={styles.input}
-                value={mascara(digitos)}
-                onChangeText={(t) => setDigitos(t.replace(/\D/g, '').slice(0, 11))}
-                placeholder="(31) 99999-9999"
-                placeholderTextColor={colors.apoio}
-                keyboardType="phone-pad"
-                accessibilityLabel="Número do WhatsApp com DDD"
-              />
-              {digitos.length > 0 && !completo ? (
-                <Text style={styles.erro}>Faltam dígitos: informe DDD e número.</Text>
+              {erro ? (
+                <>
+                  <Text style={styles.erro}>{erro}</Text>
+                  <Pressable style={({ pressed }) => [styles.botao, pressed && styles.pressionado]} onPress={() => setErro(null)}>
+                    <Text style={styles.botaoTexto}>Tentar de novo</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <Pressable
+                  style={({ pressed }) => [styles.botao, !estado.pending?.url && styles.botaoOff, pressed && styles.pressionado]}
+                  disabled={!estado.pending?.url}
+                  onPress={() => { if (estado.pending?.url) void Linking.openURL(estado.pending.url); }}
+                >
+                  {estado.pending ? (
+                    <Text style={styles.botaoTexto}>Conectar WhatsApp</Text>
+                  ) : (
+                    <ActivityIndicator color={colors.sobreAcao} />
+                  )}
+                </Pressable>
+              )}
+              {estado.pending ? (
+                <View style={styles.manual}>
+                  <Text style={styles.nota}>
+                    {estado.pending.number
+                      ? `Não abriu? Mande esta mensagem para ${exibir(estado.pending.number)}:`
+                      : 'Mande esta mensagem para o número do Ivo:'}
+                  </Text>
+                  <Text selectable style={styles.mensagem}>{estado.pending.message}</Text>
+                </View>
               ) : null}
-              {erro ? <Text style={styles.erro}>{erro}</Text> : null}
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.botao,
-                  (!completo || salvando) && styles.botaoOff,
-                  pressed && styles.pressionado,
-                ]}
-                onPress={ligar}
-                disabled={!completo || salvando}
-              >
-                {salvando ? (
-                  <ActivityIndicator color={colors.sobreAcao} />
-                ) : (
-                  <Text style={styles.botaoTexto}>Continuar</Text>
-                )}
-              </Pressable>
-
-              <Text style={styles.nota}>
-                Você pode desligar quando quiser, nesta mesma tela. Não mandamos propaganda.
-              </Text>
             </>
           )}
         </ScrollView>
@@ -243,21 +191,9 @@ const styles = StyleSheet.create({
   tituloTopo: { fontFamily: fonts.displayMedio, fontSize: 16, color: colors.texto },
   scroll: { paddingHorizontal: 20, paddingBottom: 40 },
   intro: { fontFamily: fonts.corpo, fontSize: 14.5, lineHeight: 21, color: colors.texto, marginBottom: 22 },
-  rotulo: { fontFamily: fonts.corpoMedio, fontSize: 13, color: colors.apoio, marginBottom: 6 },
-  input: {
-    backgroundColor: colors.superficie,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontFamily: fonts.corpoMedio,
-    fontSize: 17,
-    color: colors.texto,
-  },
   erro: { fontFamily: fonts.corpo, fontSize: 13, color: colors.critico, marginTop: 8 },
   botao: {
-    marginTop: 22,
+    marginTop: 8,
     backgroundColor: colors.acao,
     borderRadius: 12,
     paddingVertical: 15,
@@ -266,26 +202,9 @@ const styles = StyleSheet.create({
   botaoOff: { opacity: 0.5 },
   pressionado: { opacity: 0.85 },
   botaoTexto: { fontFamily: fonts.corpoMedio, fontSize: 15, color: colors.sobreAcao },
-  codigo: {
-    backgroundColor: colors.superficie,
-    borderWidth: 1,
-    borderColor: colors.linha,
-    borderRadius: 14,
-    paddingVertical: 22,
-    alignItems: 'center',
-  },
-  codigoTexto: {
-    fontFamily: fonts.displayMedio,
-    fontSize: 30,
-    letterSpacing: 1.5,
-    color: colors.texto,
-    fontVariant: ['tabular-nums'],
-  },
-  espera: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
-  esperaTexto: { flex: 1, fontFamily: fonts.corpo, fontSize: 13.5, lineHeight: 19, color: colors.apoio },
-  trocar: { marginTop: 22, alignSelf: 'flex-start' },
-  trocarTexto: { fontFamily: fonts.corpoMedio, fontSize: 14, color: colors.texto, textDecorationLine: 'underline' },
-  nota: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, marginTop: 14, lineHeight: 18 },
+  manual: { marginTop: 18, gap: 6 },
+  mensagem: { fontFamily: fonts.corpoMedio, fontSize: 14.5, lineHeight: 21, color: colors.texto },
+  nota: { fontFamily: fonts.corpo, fontSize: 13, color: colors.apoio, lineHeight: 18 },
   cartao: {
     backgroundColor: colors.superficie,
     borderWidth: 1,

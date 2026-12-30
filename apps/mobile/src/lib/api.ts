@@ -1579,10 +1579,16 @@ export interface WhatsAppStatusJson {
   linked: boolean;
   phone: string | null;
   optedInAt: string | null;
-  /** código esperando chegar do WhatsApp informado */
-  pending: { phone: string; code: string } | null;
-  /** número do Ivo (só dígitos), para abrir a conversa; null = sem atalho */
-  ivoNumber: string | null;
+  /** mensagem pronta, esperando o dono enviar */
+  pending: WhatsAppPendingJson | null;
+}
+
+export interface WhatsAppPendingJson {
+  message: string;
+  /** número do Ivo (só dígitos); null = o servidor ainda não sabe */
+  number: string | null;
+  /** abre o WhatsApp com a mensagem pronta */
+  url: string | null;
 }
 
 export async function fetchMyWhatsApp(token: string): Promise<WhatsAppStatusJson> {
@@ -1593,21 +1599,14 @@ export async function fetchMyWhatsApp(token: string): Promise<WhatsAppStatusJson
 }
 
 /**
- * Informa o número e abre um código. O vínculo só nasce quando o dono manda o
- * código daquele WhatsApp; a tela acompanha por `fetchMyWhatsApp`.
+ * Pede a mensagem pronta para ligar o WhatsApp. O vínculo nasce quando o dono a
+ * envia; a tela acompanha por `fetchMyWhatsApp`.
  */
-export async function linkMyWhatsApp(token: string, phone: string): Promise<void> {
-  const res = await fetchWithWake(`${apiBase()}/me/whatsapp`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...authHeader(token) },
-    body: JSON.stringify({ phone }),
-  });
+export async function linkMyWhatsApp(token: string): Promise<WhatsAppPendingJson> {
+  const res = await fetchWithWake(`${apiBase()}/me/whatsapp`, { method: 'POST', headers: authHeader(token) });
   if (res.status === 401) throw new AuthError('credenciais', 'Sua sessão expirou.');
-  if (res.status === 422 || res.status === 409) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? 'Informe um número de WhatsApp válido com DDD.');
-  }
   if (!res.ok) throw new Error(`HTTP ${res.status} ao ligar o WhatsApp`);
+  return ((await res.json()) as { pending: WhatsAppPendingJson }).pending;
 }
 
 /** Desliga o WhatsApp da conta (opt-out). */

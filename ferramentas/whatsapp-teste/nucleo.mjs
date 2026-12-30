@@ -61,9 +61,9 @@ export function criarFreio(maximo = MAXIMO_POR_JANELA) {
   };
 }
 
-/** Pergunta ao servidor do Ivo. O servidor gratuito hiberna: a espera é longa. */
-export async function perguntarAoIvo({ api, segredo, mensagem, fetchFn = fetch, limiteMs = 120_000 }) {
-  const res = await fetchFn(`${api}/channels/whatsapp/bridge`, {
+/** Fala com o servidor do Ivo. O servidor gratuito hiberna: a espera é longa. */
+async function chamar({ api, segredo, caminho = '', mensagem, fetchFn = fetch, limiteMs = 120_000 }) {
+  const res = await fetchFn(`${api}/channels/whatsapp/bridge${caminho}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-bridge-secret': segredo },
     body: JSON.stringify(mensagem),
@@ -74,3 +74,8 @@ export async function perguntarAoIvo({ api, segredo, mensagem, fetchFn = fetch, 
   if (!res.ok) throw new Error(`o servidor respondeu ${res.status}`);
   return await res.json();
 }
+
+export const perguntarAoIvo = (opcoes) => chamar(opcoes);
+
+/** Conta ao servidor em que número a ponte está, para o app abrir a conversa certa. */
+export const avisarNumero = ({ numero, ...opcoes }) => chamar({ ...opcoes, caminho: '/hello', mensagem: { number: numero } });

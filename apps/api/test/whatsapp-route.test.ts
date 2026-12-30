@@ -17,7 +17,7 @@ import {
 } from '../src/channels/whatsapp';
 import { createSql, type Sql } from '../src/db';
 import { migrate } from '../src/migrate';
-import { ALREADY_LINKED_REPLY, LINKED_REPLY, WRONG_CODE_REPLY } from '../src/services/whatsapp-link';
+import { ALREADY_LINKED_REPLY, linkedReply, WRONG_CODE_REPLY } from '../src/services/whatsapp-link';
 import { bearer, seedAdminToken } from './helpers';
 
 /**
@@ -57,10 +57,10 @@ let sql: Sql;
 let app: ReturnType<typeof buildApp>;
 let TOKEN: string;
 
-/** Informa o número no app e devolve o código que a tela mostra. */
-async function pedirCodigo(phone: string, token = TOKEN): Promise<string> {
-  const res = await app.inject({ method: 'POST', url: '/me/whatsapp', headers: bearer(token), payload: { phone } });
-  return res.json().pending.code as string;
+/** Abre a tela no app e devolve a mensagem pronta que o dono envia. */
+async function pedirMensagem(token = TOKEN): Promise<string> {
+  const res = await app.inject({ method: 'POST', url: '/me/whatsapp', headers: bearer(token) });
+  return res.json().pending.message as string;
 }
 const estado = async (token = TOKEN) =>
   (await app.inject({ method: 'GET', url: '/me/whatsapp', headers: bearer(token) })).json();
@@ -117,67 +117,39 @@ describe('verificação do webhook (Meta handshake)', () => {
 });
 
 describe('opt-in do dono (/me/whatsapp)', () => {
-  it('informar o número só abre um código: nada é ligado ainda', async () => {
-    const res = await app.inject({
-      method: 'POST',
-      url: '/me/whatsapp',
-      headers: bearer(TOKEN),
-      payload: { phone: '(31) 99999-0000' },
-    });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ linked: false, pending: { phone: P1, code: expect.stringMatching(/^\d{6}$/) } });
-    // a tela consegue mostrar o código de novo quando o dono volta do WhatsApp
-    expect(await estado()).toMatchObject({ linked: false, pending: res.json().pending });
+  it('abrir a tela só prepara a mensagem: nada é ligado ainda', async () => {
+    const message = await pedirMensagem();
+    expect(message).toMatch(/^Oi, Ivo! Meu código é \d{5}-\d{5}$/);
+    // a tela consegue mostrar a mesma mensagem quando o dono volta do WhatsApp
+    expect(await estado()).toMatchObject({ linked: false, pending: { message, number: null, url: null } });
 
     await receber(inbound(P1, 'Como está meu caixa?'));
     expect(sent[0]!.text.body).toBe(NOT_LINKED_REPLY);
   });
 
-  it('o código certo, mandado de OUTRO número, não liga nada', async () => {
-    const code = await pedirCodigo(P1);
-    await receber(inbound('5511888887777', `IVO ${code}`));
-    expect(sent[0]!.text.body).toBe(WRONG_CODE_REPLY);
-    expect((await estado()).linked).toBe(false);
-  });
-
-  it('erra o código: avisa, e depois de cinco tentativas nem o certo vale', async () => {
-    const code = await pedirCodigo(P1);
-    const errado = code === '000000' ? '111111' : '000000';
-    for (let i = 0; i < 5; i++) await receber(inbound(P1, errado));
-    await receber(inbound(P1, code));
-    expect(sent.map((m) => m.text.body)).toEqual(Array(6).fill(WRONG_CODE_REPLY));
-    expect((await estado()).linked).toBe(false);
-  });
-
-  it('código vencido não vale', async () => {
-    const code = await pedirCodigo(P1);
+  it('código inventado ou vencido não liga nada', async () => {
+    const message = await pedirMensagem();
+    await receber(inbound(P1, 'Meu código é 00000-00000'));
     await sql`UPDATE whatsapp_links SET expires_at = now() - interval '1 minute'`;
-    await receber(inbound(P1, `IVO ${code}`));
-    expect(sent[0]!.text.body).toBe(WRONG_CODE_REPLY);
+    await receber(inbound(P1, message));
+    expect(sent.map((m) => m.text.body)).toEqual([WRONG_CODE_REPLY, WRONG_CODE_REPLY]);
     expect(await estado()).toMatchObject({ linked: false, pending: null });
   });
 
-  it('o código certo, do próprio número (mesmo sem o 9), liga a conta uma vez só', async () => {
-    const code = await pedirCodigo('(31) 99999-0000');
-    await receber(inbound('553199990000', `ivo ${code}`));
-    expect(sent[0]!.text.body).toBe(LINKED_REPLY);
-    await receber(inbound(P1, `IVO ${code}`));
+  it('enviar a mensagem liga o número de quem mandou, uma vez só', async () => {
+    const message = await pedirMensagem();
+    await receber(inbound('553199990000', message));
+    expect(sent[0]!.text.body).toBe(linkedReply('Operação Pulso'));
+    await receber(inbound(P1, message));
     expect(sent[1]!.text.body).toBe(ALREADY_LINKED_REPLY);
+    await receber(inbound('5511888887777', message));
+    expect(sent[2]!.text.body).toBe(WRONG_CODE_REPLY);
     expect(await estado()).toMatchObject({ linked: true, phone: P1, pending: null });
-  });
-
-  it('outra conta que informa o mesmo número não o toma', async () => {
-    const outro = await seedAdminToken(sql, 'outro@pulso.teste');
-    await pedirCodigo(P1, outro);
-    expect((await estado()).linked).toBe(true);
-    expect((await estado(outro)).linked).toBe(false);
-    await receber(inbound(P1, 'Como está meu caixa?'));
-    expect(sent[0]!.text.body).toBe(NO_DATA_REPLY);
   });
 
   it('sem canal no ar, nem abre código', async () => {
     const semCanal = buildApp(sql, { chatModel: null });
-    const res = await semCanal.inject({ method: 'POST', url: '/me/whatsapp', headers: bearer(TOKEN), payload: { phone: P1 } });
+    const res = await semCanal.inject({ method: 'POST', url: '/me/whatsapp', headers: bearer(TOKEN) });
     expect(res.statusCode).toBe(409);
     await semCanal.close();
   });
@@ -200,19 +172,8 @@ describe('opt-in do dono (/me/whatsapp)', () => {
     await semCanal.close();
   });
 
-  it('recusa número curto demais (422)', async () => {
-    // passa no schema (>= 8 chars) mas normaliza para menos de 12 dígitos
-    const res = await app.inject({
-      method: 'POST',
-      url: '/me/whatsapp',
-      headers: bearer(TOKEN),
-      payload: { phone: '12345678' },
-    });
-    expect(res.statusCode).toBe(422);
-  });
-
   it('exige login', async () => {
-    const res = await app.inject({ method: 'POST', url: '/me/whatsapp', payload: { phone: '(31) 99999-0000' } });
+    const res = await app.inject({ method: 'POST', url: '/me/whatsapp' });
     expect(res.statusCode).toBe(401);
   });
 });
@@ -399,9 +360,20 @@ describe('ponte de teste (número próprio, fora da Meta)', () => {
     expect(r.json().reply).toMatch(/Formato não reconhecido/);
   });
 
-  it('seis números soltos de um desconhecido: silêncio', async () => {
-    const r = await mandar({ from: '5511888887777', id: 'p5', type: 'text', text: '123456' });
-    expect(r.json()).toEqual({ reply: null, linked: false });
+  it('a ponte diz o número dela, e o app abre a conversa pronta para lá', async () => {
+    const ola = (segredo: string) =>
+      ponte.inject({
+        method: 'POST',
+        url: '/channels/whatsapp/bridge/hello',
+        headers: { 'x-bridge-secret': segredo },
+        payload: { number: '5531900000000' },
+      });
+    expect((await ola('errado')).statusCode).toBe(401);
+    expect((await ola(SEGREDO)).statusCode).toBe(200);
+    const r = await ponte.inject({ method: 'POST', url: '/me/whatsapp', headers: bearer(TOKEN) });
+    const { url, message, number } = r.json().pending;
+    expect(number).toBe('5531900000000');
+    expect(url).toBe(`https://wa.me/5531900000000?text=${encodeURIComponent(message)}`);
   });
 
   it('quem não é cliente fica em silêncio: o aparelho é de uma pessoa', async () => {

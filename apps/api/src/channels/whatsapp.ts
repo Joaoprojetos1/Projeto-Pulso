@@ -64,7 +64,7 @@ export interface WhatsAppAdapterDeps {
 /** Mensagem para quem escreve de um número ainda não vinculado a uma conta. */
 export const NOT_LINKED_REPLY =
   'Oi! Eu sou o Ivo, o conselheiro do seu negócio. Este número ainda não está ligado a uma conta. ' +
-  'Se você já usa o Ivo, abra o aplicativo, entre em Conta, Ivo no WhatsApp, e me mande daqui o código que aparece lá. Se ainda não usa, conheça em seuivo.com.br.';
+  'Se você já usa o Ivo, abra o aplicativo, entre em Conta e toque em Conectar WhatsApp. Se ainda não usa, conheça em seuivo.com.br.';
 
 /**
  * Áudio e foto: o Ivo ainda não lê por aqui, e DIZ isso. Antes a mensagem era
@@ -304,7 +304,7 @@ export const BRIDGE_SECRET_MIN = 32;
  *   PULSO_WHATSAPP_VERIFY_TOKEN  segredo do handshake do webhook (GET)
  *   PULSO_WHATSAPP_APP_SECRET    segredo do app (assinatura do webhook, POST)
  *   PULSO_WHATSAPP_BRIDGE_SECRET segredo da ponte de teste (32+ caracteres)
- *   PULSO_WHATSAPP_NUMBER        número do Ivo com DDD (atalho no app, opcional)
+ *   PULSO_WHATSAPP_NUMBER        número do Ivo com DDD (para onde o botão do app abre)
  */
 export function makeWhatsAppSender(env: NodeJS.ProcessEnv = process.env): WhatsAppConfig {
   const provider = (env.PULSO_WHATSAPP_PROVIDER ?? 'meta').toLowerCase();
