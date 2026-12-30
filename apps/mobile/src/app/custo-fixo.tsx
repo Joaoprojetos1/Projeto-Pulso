@@ -43,7 +43,7 @@ let seq = 0;
 const novaKey = () => `i${seq++}`;
 
 export default function CustoFixo() {
-  const { token, carregar } = usePulso();
+  const { token, carregar, fonte } = usePulso();
   const [itens, setItens] = useState<Item[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -118,7 +118,7 @@ export default function CustoFixo() {
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {carregando ? (
+          {carregando && fonte !== 'demo' ? (
             <ActivityIndicator color={colors.vivo} style={{ marginTop: 30 }} />
           ) : (
             <>

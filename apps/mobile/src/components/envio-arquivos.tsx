@@ -91,7 +91,7 @@ const SITUACAO: Record<string, { texto: string; cor: string }> = {
 type ProgressoArquivo = { nome: string; status: 'enviando' | 'ok' | 'erro'; msg?: string };
 
 export function EnvioArquivos({ aoConcluir }: { aoConcluir?: () => void }) {
-  const { token, carregar } = usePulso();
+  const { token, carregar, fonte } = usePulso();
   const [tipo, setTipo] = useState<DocType>('bank_statement');
   const [itens, setItens] = useState<ImportItem[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -239,7 +239,7 @@ export function EnvioArquivos({ aoConcluir }: { aoConcluir?: () => void }) {
       ))}
 
       <Text style={styles.rotuloLista}>Arquivos enviados</Text>
-      {carregando ? (
+      {carregando && fonte !== 'demo' ? (
         <ActivityIndicator color={colors.vivo} style={{ marginTop: 12 }} />
       ) : itens.length === 0 ? (
         <View style={styles.vazio}>

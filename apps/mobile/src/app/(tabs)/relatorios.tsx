@@ -127,7 +127,8 @@ export default function Relatorios() {
 
         {/* ===== Indicadores ao longo do tempo ===== */}
         <Text style={styles.secao}>Indicadores ao longo do tempo</Text>
-        {carregando ? (
+        {/* na demonstração não há conta para buscar */}
+        {carregando && !demo ? (
           <ActivityIndicator color={colors.vivo} style={{ marginTop: 12 }} />
         ) : !history || history.indicators.length === 0 ? (
           <View style={styles.cartao}>

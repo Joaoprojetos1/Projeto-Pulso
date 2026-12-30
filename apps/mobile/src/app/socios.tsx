@@ -37,7 +37,7 @@ const OPCOES: Array<{ id: PartyClass; label: string; hint: string }> = [
 ];
 
 export default function Socios() {
-  const { token, carregar } = usePulso();
+  const { token, carregar, fonte } = usePulso();
   const [candidatos, setCandidatos] = useState<PartnerCandidateJson[]>([]);
   const [socios, setSocios] = useState<PartnerJson[]>([]);
   const [escolhas, setEscolhas] = useState<Record<string, PartyClass>>({});
@@ -129,7 +129,7 @@ export default function Socios() {
           </View>
         )}
 
-        {carregando ? (
+        {carregando && fonte !== 'demo' ? (
           <ActivityIndicator color={colors.vivo} style={{ marginTop: 24 }} />
         ) : (
           <>
