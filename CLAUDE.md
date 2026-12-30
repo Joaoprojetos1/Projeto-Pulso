@@ -227,6 +227,7 @@ e `#2D2D34` · texto e ação principal `#F5F4F2` · apoio `#A9ADB6` · linha
 **"Seu Ivo" é "o Ivo que é seu", não um senhor.** O rosto dele (óculos,
 sobrancelha, meio sorriso) não tem bigode nem idade. O menu do app é uma cápsula
 flutuante com cinco áreas de interesse, e não mais que cinco.
+
 O verde é acento e sinal, nunca decoração: se não está sinalizando nada, use
 cinza. O crítico só aparece em risco real de caixa. Vermelho abundante vira
 ruído. As cores de severidade são função (o dono precisa distinguir "tudo bem"
@@ -237,6 +238,7 @@ Fontes: **Besley** (títulos e números) · **Figtree** (corpo), as duas abertas
 A troca é em `packages/tokens/src/index.ts` (`font`) + o espelho em
 `apps/mobile/src/theme.ts`. Números com `tabular-nums`. Nunca usar travessão
 em texto visível.
+
 ## Voz do produto
 
 Fala com o dono do negócio, não com um CFO. "Você está recebendo 46 dias
